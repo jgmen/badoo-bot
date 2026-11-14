@@ -6,10 +6,17 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "badoo-bot"
 version = "0.1.0"
-description = "Badoo tools for enhace badoo experience with automationa"
+description = "Pesquisa e integração HTTP da API web do Badoo"
 authors = [{ name = "joaog", email = "joaogmendess19@gmail.com" }]
 requires-python = ">=3.10"
-dependencies = ["requests", "redis"]
+dependencies = [
+    "requests",
+    "fastapi>=0.115,<1",
+    "pydantic>=2.9,<3",
+    "httpx>=0.27,<1",
+    "uvicorn>=0.30,<1",
+    "python-dotenv>=1,<2",
+]
 
 [project.optional-dependencies]
 
@@ -32,7 +39,10 @@ exclude = '''
 
 [tool.isort]
 profile = "black"
-src_paths = ["src", "tests"]
+src_paths = ["backend", "docs/api/scripts", "tests", "frontend/tests"]
+
+[tool.setuptools.packages.find]
+include = ["backend*"]
 
 [tool.flake8]
 max-line-length = 88

@@ -1,53 +1,38 @@
-DOCKER_COMPOSE := $(shell command -v docker-compose 2>/dev/null || command -v podman-compose 2>/dev/null)
+PYTHON ?= $(if $(wildcard .venv/bin/python),$(CURDIR)/.venv/bin/python,python3)
+NPM ?= npm
+PYTHON_PATHS = backend tests docs/api/scripts frontend/tests
+.DEFAULT_GOAL := run
 
-ifeq ($(DOCKER_COMPOSE),)
-$(error No docker-compose or podman-compose command found in PATH)
-endif
+.PHONY: connect run api build serve test test-ui test-connected lint format
 
-PYTHON = python
-REDIS = redis-cache
-SRC = src/
-TESTS = tests/
-APP = src/main.py
+connect:
+	$(PYTHON) -m backend.badoo_api.connect
 
-.PHONY: run run-docker dev redis-up redis-down test lint format clean logs shell stop-redis
-
+# Frontend: demonstração e conexão opcional com a API local.
 run:
-	$(PYTHON) $(APP)
+	$(NPM) --prefix frontend run dev
 
-run-dev:
-	$(DOCKER_COMPOSE) up
-
-stop-dev:
-	$(DOCKER_COMPOSE) down
+api:
+	$(PYTHON) -m uvicorn backend.badoo_api.main:create_app --factory --host 127.0.0.1 --port 8000 --workers 1 --env-file .env --no-access-log
 
 build:
-	$(DOCKER_COMPOSE) up --build
+	$(NPM) --prefix frontend run build
 
-redis-up:
-	$(DOCKER_COMPOSE) up -d $(REDIS)
-
-redis-down:
-	$(DOCKER_COMPOSE) stop $(REDIS)
+serve: build api
 
 test:
-	pytest $(TESTS)
+	$(PYTHON) -m pytest tests
+
+# Requer o frontend em execução em outro terminal (make run).
+test-ui:
+	$(PYTHON) frontend/tests/smoke.py
+
+# Build pronto; o teste inicia e encerra seu próprio servidor com dados fictícios.
+test-connected: build
+	$(PYTHON) frontend/tests/connected_smoke.py
 
 lint:
-	flake8 $(SRC)
+	flake8 $(PYTHON_PATHS)
 
 format:
-	black $(SRC)
-
-clean:
-	find . -type d -name '__pycache__' -exec rm -r {} +
-	rm -rf .pytest_cache
-
-logs:
-	$(DOCKER_COMPOSE) logs -f app
-
-shell:
-	$(DOCKER_COMPOSE) exec app /bin/bash
-
-stop-redis:
-	$(DOCKER_COMPOSE) stop $(REDIS)
+	black $(PYTHON_PATHS)
