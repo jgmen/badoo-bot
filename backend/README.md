@@ -101,6 +101,24 @@ make api
 
 **Limites.** O watcher usa o mesmo controle de ritmo das outras rotas. Se as chamadas pausarem (captcha, sessão expirada, 429), ele para até o backend reiniciar. Ler o histórico pode limpar o "não lida" do lado da conta, sem recibo explícito ([SERVER_GET_CHAT_MESSAGES.md](../docs/api/commands/SERVER_GET_CHAT_MESSAGES.md)). O watcher só detecta e enfileira; ele não envia nada. Quem consome a fila é o [agente](../agent/README.md), que escreve rascunhos e só envia depois da sua aprovação. O canal comet ([COMET.md](../docs/api/commands/COMET.md)) traria o evento em tempo real, mas a entrega de eventos fora do navegador ainda não foi confirmada.
 
+## Autolike do Encontros
+
+Loop no próprio processo da API (`features/autolike.py`), configurado na aba
+**Autolike** do frontend (`GET`/`PUT /api/v1/autolike`) e salvo em
+`AUTOLIKE_PATH` (padrão `.config/badoo_bot/autolike.json`). Roda com o
+navegador fechado e usa a mesma fila serial do `BadooClient`.
+
+Ritmo conservador (veja `docs/api/anti-bot.md`): espera aleatória por perfil
+(mín. 6 s), sessões curtas com pausas longas, janela de horário, meta diária
+sorteada entre 80% e 100% do limite, reserva de likes para uso manual e uma
+parte dos perfis aprovados recebe "passar". Qualquer sinal do Badoo (captcha,
+checagem, bloqueio, sessão, assinatura ou "ação exigida" no voto) desliga o
+autolike; três erros seguidos também. Ele só volta quando o operador religa.
+
+Cada voto do autolike vai para o histórico (`autolike-history.jsonl`, ao lado
+da configuração; só acrescenta linhas), consultado na aba **Autolike ›
+Histórico** ou em `GET /api/v1/autolike/history?kind=likes|matches|passes|all`.
+
 ## Sessão e proteção dos dados
 
 - O servidor exige a chave do operador para configuração, dados e documentação. Sem chave configurada, essas rotas ficam indisponíveis.

@@ -33,6 +33,8 @@ class Settings:
     # SERVER_APP_STARTUP pode zerá-los no servidor; o cliente os reaplica.
     # Vazio desativa (padrão nos testes).
     filters_path: str = ""
+    # Configuração do autolike (JSON editado pelo frontend). Vazio = só memória.
+    autolike_path: str = ""
 
     def __post_init__(self):
         if not re.fullmatch(r"(?:[a-z0-9]+\.)?badoo\.com", self.host):
@@ -80,6 +82,9 @@ class Settings:
         values["redis_url"] = os.environ.get("REDIS_URL", "")
         values["filters_path"] = os.environ.get(
             "BADOO_FILTERS_PATH", ".config/search-filters.json"
+        )
+        values["autolike_path"] = os.environ.get(
+            "AUTOLIKE_PATH", ".config/badoo_bot/autolike.json"
         )
         values["ollama_host"] = os.environ.get("OLLAMA_HOST", cls.ollama_host)
         values["agent_model"] = os.environ.get("AGENT_MODEL", cls.agent_model)

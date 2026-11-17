@@ -251,12 +251,7 @@ async def vote(request: Request, body: Vote):
     raw = await request.app.state.badoo.vote(body.person_id, body.vote == "like")
     result = vote_result(raw)
     likes = request.app.state.likes
-    if body.vote == "like":
-        if result.result in ("accepted", "match"):
-            await likes.record_like()
-        elif result.result == "quota_reached":
-            await likes.mark_reached()
-    await likes.server_quota((raw.get("quota") or {}).get("yes_votes_quota"))
+    await likes.apply_vote(body.vote == "like", result.result, raw)
     result.likes = LikesStatus(**await likes.status())
     return result
 

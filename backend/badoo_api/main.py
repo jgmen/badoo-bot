@@ -15,6 +15,8 @@ from fastapi.staticfiles import StaticFiles
 from .badoo.client import BadooClient
 from .config import Settings
 from .errors import ApiError
+from .features.autolike import Autoliker, ConfigStore, HistoryStore, history_path
+from .features.autolike import router as autolike_router
 from .features.likes import LikeCounter
 from .features.routes import router
 from .inbox import MemoryInbox, RedisInbox, Watcher
@@ -59,6 +61,13 @@ def create_app(
         redis = getattr(app.state.inbox, "redis", None)
         app.state.drafts = DraftStore(redis) if redis is not None else None
         app.state.likes = LikeCounter(redis)
+        app.state.autoliker = Autoliker(
+            app.state.badoo,
+            app.state.likes,
+            ConfigStore(configuration.autolike_path),
+            HistoryStore(history_path(configuration.autolike_path)),
+        )
+        app.state.autoliker.start()
         app.state.watcher = None
         app.state.sweeper = Sweeper(app.state.badoo, app.state.inbox)
         if configuration.watcher_enabled and configuration.session:
@@ -78,6 +87,7 @@ def create_app(
                 login["task"].cancel()
                 with contextlib.suppress(asyncio.CancelledError, Exception):
                     await login["task"]
+            await app.state.autoliker.stop()
             await app.state.sweeper.stop()
             if app.state.watcher:
                 await app.state.watcher.stop()
@@ -98,6 +108,7 @@ def create_app(
     app.include_router(inbox_router)
     app.include_router(drafts_router)
     app.include_router(agent_router)
+    app.include_router(autolike_router)
 
     @app.middleware("http")
     async def private_responses(request: Request, call_next):
@@ -186,6 +197,7 @@ def create_app(
             "/people-nearby",
             "/likes",
             "/connections",
+            "/autolike",
             "/own-profile",
             "/profile",
             "/settings",

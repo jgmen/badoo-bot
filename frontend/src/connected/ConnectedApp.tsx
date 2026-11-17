@@ -8,6 +8,7 @@ import { ProfileCard, Picture, Identity, Details } from './ProfileCard'
 import { Conversation } from './Conversation'
 import { SearchSettingsModal } from './SearchSettings'
 import { AgentPage } from './AgentPage'
+import { AutolikePage } from './AutolikePage'
 import { AgentActivity } from './AgentActivity'
 import type { Draft } from './agent'
 import { clearCache, invalidateCache, markCacheStale, readCache, sameData, writeCache } from './cache'
@@ -16,7 +17,8 @@ import { query } from './query'
 import { mergeDiscovery } from './discovery'
 import { preferAvailablePhoto, likesLocation } from './likesPresentation'
 
-type Page = 'nearby' | 'encounters' | 'likes' | 'connections' | 'agent' | 'me'
+type Page = 'nearby' | 'encounters' | 'likes' | 'connections' | 'agent' | 'autolike' | 'me'
+const isTool = (page: Page) => page === 'agent' || page === 'autolike'
 const isDiscovery = (page: Page) => page === 'nearby' || page === 'encounters'
 type DiscoveryView = { focusId: string | null; search: string; scrollTop: number }
 type DiscoveryContext = DiscoveryView & { data: PeoplePage | null; selected: Person | null }
@@ -26,6 +28,7 @@ const navigation: { page: Page; title: string; icon: IconName }[] = [
   { page: 'likes', title: 'Curtidas', icon: 'likes' },
   { page: 'connections', title: 'Conversas', icon: 'chat' },
   { page: 'agent', title: 'Agente', icon: 'flash' },
+  { page: 'autolike', title: 'Autolike', icon: 'gauge' },
   { page: 'me', title: 'Perfil', icon: 'person' },
 ]
 
@@ -160,7 +163,7 @@ function Workspace({ token, onDisconnect }: { token: string; onDisconnect: () =>
     }
   }, [page, people, encounterIndex, search])
 
-  useEffect(() => { if (people && page !== 'me' && page !== 'agent') writeCache(page, people) }, [people, page])
+  useEffect(() => { if (people && page !== 'me' && !isTool(page)) writeCache(page, people) }, [people, page])
 
   // Rascunhos pendentes do agente: badge na navegação e cartão dentro da conversa.
   useEffect(() => {
@@ -258,7 +261,7 @@ function Workspace({ token, onDisconnect }: { token: string; onDisconnect: () =>
     const controller = new AbortController()
     const force = loadedRevision.current !== revision
     loadedRevision.current = revision
-    if (page === 'agent') { setLoading(false); setError(null); return }
+    if (isTool(page)) { setLoading(false); setError(null); return }
     if (page === 'encounters') query<LikesStatus>('likes-quota', token, { force }).then(data => { if (!controller.signal.aborted) setLikes(data) }).catch(() => undefined)
     setLoading(true); setError(null)
     const path = page + (pagination ? `?${pagination}` : '')
@@ -287,9 +290,9 @@ function Workspace({ token, onDisconnect }: { token: string; onDisconnect: () =>
     const currentView = contexts.current[page]
     if (isDiscovery(page) && currentView) writeCache(`view:${page}`, { focusId: currentView.focusId, search: currentView.search, scrollTop: currentView.scrollTop })
     const saved = isDiscovery(next) ? contexts.current[next] ?? readCache<DiscoveryView>(`view:${next}`) : null
-    const data = next === 'me' || next === 'agent' ? null : readCache<PeoplePage>(next) ?? contexts.current[next]?.data ?? null
+    const data = next === 'me' || isTool(next) ? null : readCache<PeoplePage>(next) ?? contexts.current[next]?.data ?? null
     if (isDiscovery(next) && saved) contexts.current[next] = { ...saved, data, selected: contexts.current[next]?.selected ?? null }
-    setPage(next); setPeople(data); setLoading(next !== 'agent'); setError(null); setMore(false); setSelected(isDiscovery(next) ? contexts.current[next]?.selected ?? null : null); setChat(null); setGallery(null); setSearch(saved?.search ?? ''); setEncounterIndex(Math.max(0, data?.items.findIndex(p => p.id === saved?.focusId) ?? 0)); setPagination(''); setAppend(false); setNotice(null); setShowSearch(false)
+    setPage(next); setPeople(data); setLoading(!isTool(next)); setError(null); setMore(false); setSelected(isDiscovery(next) ? contexts.current[next]?.selected ?? null : null); setChat(null); setGallery(null); setSearch(saved?.search ?? ''); setEncounterIndex(Math.max(0, data?.items.findIndex(p => p.id === saved?.focusId) ?? 0)); setPagination(''); setAppend(false); setNotice(null); setShowSearch(false)
   }
   function refresh() {
     reloadDrafts()
@@ -334,6 +337,7 @@ function Workspace({ token, onDisconnect }: { token: string; onDisconnect: () =>
       </>}
       {page === 'connections' && chat && <Conversation key={chat.id} person={chat} token={token} agentDraft={drafts?.find(d => d.person_id === chat.id) ?? null} onDraftDone={reloadDrafts} />}
       {page === 'agent' && <AgentPage token={token} pending={drafts} onDecided={reloadDrafts} revision={revision} />}
+      {page === 'autolike' && <AutolikePage token={token} revision={revision} />}
       {page === 'connections' && !chat && hasData && <>
         <label className="chat-search"><Icon name="search" size={19} /><input placeholder="Buscar uma conexão" aria-label="Buscar uma conexão" value={search} onChange={event => setSearch(event.target.value)} /></label>
         <div className="connections-section-heading"><h2>Conversas recentes</h2><span>{visible.length}{people?.has_more ? '+' : ''}</span></div>

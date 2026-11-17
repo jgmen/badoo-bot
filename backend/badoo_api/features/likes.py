@@ -75,6 +75,15 @@ class LikeCounter:
         await self.set(f"server:{day}", remaining)
         await self.set("limit", used + remaining, ttl=None)
 
+    async def apply_vote(self, like: bool, result: str, raw: dict) -> None:
+        """Atualiza o contador com a resposta de um voto (rota manual e autolike)."""
+        if like:
+            if result in ("accepted", "match"):
+                await self.record_like()
+            elif result == "quota_reached":
+                await self.mark_reached()
+        await self.server_quota((raw.get("quota") or {}).get("yes_votes_quota"))
+
     async def status(self) -> dict:
         day = self.today()
         used = int(await self.get(f"used:{day}") or 0)
