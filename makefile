@@ -1,12 +1,33 @@
 PYTHON ?= $(if $(wildcard .venv/bin/python),$(CURDIR)/.venv/bin/python,python3)
 NPM ?= npm
-PYTHON_PATHS = backend tests docs/api/scripts frontend/tests
+PYTHON_PATHS = backend agent tests docs/api/scripts frontend/tests
 .DEFAULT_GOAL := run
 
-.PHONY: connect run api build serve test test-ui test-connected lint format
+.PHONY: connect redis agent review requeue run api build serve test test-ui test-connected lint format
 
 connect:
 	$(PYTHON) -m backend.badoo_api.connect
+
+# Fila do watcher (REDIS_URL=redis://127.0.0.1:6379/0). Valkey ou Redis, dados
+# persistidos em .config/badoo_bot/redis, só em loopback.
+REDIS_SERVER ?= $(shell command -v valkey-server || command -v redis-server)
+redis:
+	mkdir -p .config/badoo_bot/redis
+	$(REDIS_SERVER) --bind 127.0.0.1 --port 6379 --dir $(CURDIR)/.config/badoo_bot/redis --appendonly yes --save ""
+
+# Agente (outro terminal, com make redis e make api rodando). Lê o .env.
+# Dependências: pip install -r requirements-agent.txt
+agent:
+	$(PYTHON) -m agent run
+
+# Aprovar/editar/rejeitar rascunhos no terminal.
+review:
+	$(PYTHON) -m agent review
+
+# Gera de novo os rascunhos não enviados (após mudar prompt/modelo).
+# make requeue FRESH=1 também apaga o cache das análises e personas.
+requeue:
+	$(PYTHON) -m agent requeue $(if $(FRESH),--fresh)
 
 # Frontend: demonstração e conexão opcional com a API local.
 run:

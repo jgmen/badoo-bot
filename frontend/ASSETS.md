@@ -1,6 +1,6 @@
-# Imagens da demonstração
+# Assets locais e imagens de teste
 
-Fotografias públicas do Unsplash, baixadas para `public/images/` para que o frontend não dependa de requisições externas durante o uso. Os nomes dos arquivos são identificadores dos personagens fictícios da demonstração e não identificam as pessoas fotografadas.
+Fotografias públicas do Unsplash em `public/images/`, preservadas como recursos para testes de interface. O modo de demonstração foi removido; estas fotos não preenchem os perfis da conta conectada. Os nomes dos arquivos são identificadores dos personagens fictícios da demonstração e não identificam as pessoas fotografadas.
 
 | Arquivo | Origem |
 | --- | --- |
@@ -13,4 +13,4 @@ Fotografias públicas do Unsplash, baixadas para `public/images/` para que o fro
 | `laura.jpg` | https://images.unsplash.com/photo-1531123897727-8f129e1688ce |
 | `avatar.jpg` | https://images.unsplash.com/photo-1500648767791-00dcc994a43e |
 
-A tipografia usa fontes do sistema. Os ícones são SVGs locais. Nenhuma foto, mensagem, identificador ou credencial da conta inspecionada foi incorporada ao frontend.
+A tipografia usa Beausite Classic nos pesos 350, 400, 500, 600 e 700, servida localmente de `src/assets/fonts/`. Os WOFF2 foram extraídos do CSS observado na pesquisa de 17/11/2026, em `docs/frontend/assets/`. `src/components/BadooIcons.tsx` contém as geometrias SVG estáticas da mesma coleta; os controles exclusivos mantêm os ícones locais de apoio. Nenhuma foto, mensagem, identificador ou credencial da conta inspecionada foi incorporada ao frontend.

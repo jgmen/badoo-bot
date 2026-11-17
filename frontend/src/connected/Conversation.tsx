@@ -1,15 +1,33 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Icon } from '../components/Icon'
 import { RemoteImage } from './PhotoGallery'
-import { ApiError, post, request, type ChatMessage, type MessagesPage, type Person } from './api'
+import { ApiError, post, type ChatMessage, type MessagesPage, type Person } from './api'
+import { DraftCard } from './DraftCard'
+import type { Draft } from './agent'
+import { LoadingState } from '../components/LoadingState'
+import { readCache, sameData, writeCache } from './cache'
+import { useDataTransition } from './useDataTransition'
+import { query } from './query'
 
 function timeLabel(timestamp: number | null) {
   const date = timestamp ? new Date(timestamp * 1000) : null
   return date && !Number.isNaN(date.getTime()) ? new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(date) : ''
 }
 
-export function Conversation({ person, token }: { person: Person; token: string }) {
-  const [data, setData] = useState<MessagesPage | null>(null)
+export function Conversation({ person, token, agentDraft = null, onDraftDone }: { person: Person; token: string; agentDraft?: Draft | null; onDraftDone?: () => void }) {
+  const [handled, setHandled] = useState<string | null>(null)
+  const [agentNote, setAgentNote] = useState<string | null>(null)
+
+  function draftDone(action: string) {
+    setHandled(agentDraft?.draft_id ?? null)
+    onDraftDone?.()
+    if (action === 'reject') { setAgentNote('Rascunho descartado.'); return }
+    // O envio é feito pelo agente; recarrega a conversa quando ele tiver enviado.
+    setAgentNote('Aprovado. O agente envia em instantes.')
+    for (const delay of [6000, 15000]) window.setTimeout(() => setRevision(value => value + 1), delay)
+  }
+  const cacheKey = `messages:${person.id}`
+  const [data, setData] = useState<MessagesPage | null>(() => readCache<MessagesPage>(cacheKey))
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<Error | null>(null)
   const [pagination, setPagination] = useState('')
@@ -18,6 +36,12 @@ export function Conversation({ person, token }: { person: Person; token: string 
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<Error | null>(null)
   const end = useRef<HTMLDivElement>(null)
+  const messages = useRef<HTMLDivElement>(null)
+  const loadedRevision = useRef(revision)
+  const latestData = useRef(data)
+  latestData.current = data
+  useDataTransition(messages, data, cacheKey)
+  useEffect(() => { if (data) writeCache(cacheKey, data) }, [cacheKey, data])
 
   async function sendMessage(event: FormEvent) {
     event.preventDefault()
@@ -44,23 +68,26 @@ export function Conversation({ person, token }: { person: Person; token: string 
     const controller = new AbortController()
     setLoading(true); setError(null)
     const path = `messages?person_id=${encodeURIComponent(person.id)}${pagination ? `&${pagination}` : ''}`
-    request<MessagesPage>(path, token, controller.signal).then(result => {
+    const force = loadedRevision.current !== revision
+    loadedRevision.current = revision
+    query<MessagesPage>(path, token, { cacheKey, force, merge: pagination ? (old, result) => ({
+      ...result,
+      items: Array.from(new Map([...result.items, ...(old?.items ?? [])].map(message => [message.id, message])).values()).sort((a, b) => (a.created_at ?? 0) - (b.created_at ?? 0)),
+    }) : undefined }).then(result => {
       if (controller.signal.aborted) return
-      setData(old => old && pagination ? {
-        ...result,
-        items: Array.from(new Map([...result.items, ...old.items].map(message => [message.id, message])).values()).sort((a, b) => (a.created_at ?? 0) - (b.created_at ?? 0)),
-      } : result)
-      if (!pagination) requestAnimationFrame(() => end.current?.scrollIntoView({ block: 'end' }))
+      const changed = !sameData(latestData.current, result)
+      setData(old => sameData(old, result) ? old : result)
+      if (!pagination && changed) requestAnimationFrame(() => end.current?.scrollIntoView({ block: 'end' }))
     }).catch(reason => {
       if (!controller.signal.aborted) setError(reason instanceof Error ? reason : new Error('Não foi possível carregar a conversa.'))
     }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
   }, [person.id, token, pagination, revision])
   return <div className="real-conversation" aria-busy={loading}>
-    <div className="chat-messages">
-      {data?.has_more && <button className="outline-button real-more" disabled={loading} onClick={() => setPagination(data.next_cursor ? `cursor=${encodeURIComponent(data.next_cursor)}` : `before=${data.next_before}`)}>Carregar mensagens anteriores</button>}
+    <div className="chat-messages" ref={messages}>
+      {data?.has_more && <button className="outline-button real-more" aria-disabled={loading} onClick={() => { if (!loading) setPagination(data.next_cursor ? `cursor=${encodeURIComponent(data.next_cursor)}` : `before=${data.next_before}`) }}>Carregar mensagens anteriores</button>}
       {error && <div className="real-error" role="alert"><p>{error.message}</p><button className="outline-button" onClick={() => setRevision(value => value + 1)}>Tentar novamente</button></div>}
-      {loading && <div className="real-loading" role="status"><span className="real-spinner" />Carregando mensagens…</div>}
+      {loading && (!data || pagination) && <LoadingState label="Carregando mensagens…" layout={data ? undefined : 'messages'} />}
       {!loading && !error && data?.items.length === 0 && <div className="real-empty"><Icon name="chat" size={35} /><p>Esta conversa ainda não tem mensagens.</p></div>}
       {data?.items.map(message => <div className={`message-row ${message.own ? 'own' : ''} ${message.system ? 'real-system-message' : ''}`} key={message.id}>
         <div className="message-bubble">
@@ -71,6 +98,8 @@ export function Conversation({ person, token }: { person: Person; token: string 
       </div>)}<div ref={end} />
     </div>
     {sendError && <div className="real-error" role="alert"><p>{sendError.message}</p></div>}
+    {agentNote && <p className="agent-chat-note" role="status">{agentNote}</p>}
+    {agentDraft && agentDraft.draft_id !== handled && <div className="agent-chat-draft"><DraftCard key={agentDraft.draft_id} draft={agentDraft} token={token} compact onDone={(_, action) => draftDone(action)} /></div>}
     <form className="real-composer" onSubmit={sendMessage}>
       <textarea
         aria-label="Mensagem"
@@ -80,7 +109,7 @@ export function Conversation({ person, token }: { person: Person; token: string 
         value={draft}
         disabled={sending}
         onChange={event => setDraft(event.target.value)}
-        onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendMessage(event) } }}
+        onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void sendMessage(event) } }}
       />
       <button type="submit" className="icon-button real-send" aria-label="Enviar mensagem" disabled={sending || !draft.trim()}><Icon name="send" size={21} /></button>
     </form>

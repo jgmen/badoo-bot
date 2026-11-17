@@ -1,0 +1,72 @@
+[
+  {
+    "file": "screenshots/01-encontros-desktop.png",
+    "sha256": "b5b8813ab69be9e387c37e7cc284ea6ee75b639b3518013b658d7860a547b22f",
+    "bytes": 710204
+  },
+  {
+    "file": "screenshots/02-filtros-encontros.png",
+    "sha256": "450f9bedd0f47346e590a88b153d8532347ae3d42da6da5cf4adbd422f9ad2ac",
+    "bytes": 397974
+  },
+  {
+    "file": "screenshots/03-filtro-idade.png",
+    "sha256": "f97fe71ffa4198974ee7ffeb354189fdfb2810e587d866f729765c2aab20507f",
+    "bytes": 447652
+  },
+  {
+    "file": "screenshots/04-filtro-distancia.png",
+    "sha256": "3fa2956f49b947b1b02e487820844eda4b1cac8ab1fdc1ed6321895828565cda",
+    "bytes": 447008
+  },
+  {
+    "file": "screenshots/05-filtros-estendidos.png",
+    "sha256": "8848d7a50881839b2913cebf21dd7069a48a83fdb2272b6eef0ed7962998e0f8",
+    "bytes": 86497
+  },
+  {
+    "file": "screenshots/06-filtro-multisselecao.png",
+    "sha256": "a03fd44bd8437eaa35c208633b0c9be0eed8b095c8ee58bb68594a297caa1526",
+    "bytes": 74884
+  },
+  {
+    "file": "screenshots/07-por-perto-desktop.png",
+    "sha256": "863dba8358938769306f86952a87eb8e7b4a00a7738f5c63e6daa9d504918b72",
+    "bytes": 604945
+  },
+  {
+    "file": "screenshots/08-filtros-por-perto.png",
+    "sha256": "c5f1aa003a603e890d029c2715a6ede98132ef2da1d4db58355b98ac603663d1",
+    "bytes": 285122
+  },
+  {
+    "file": "screenshots/09-card-perfil.png",
+    "sha256": "d6ddf047f45ca93cba294b6f03fee6c39207265251a40d044b427919197ea44f",
+    "bytes": 567160
+  },
+  {
+    "file": "screenshots/10-curtidas.png",
+    "sha256": "46f44f86efaa0f40d7ede63c5307cfb5d41d1d133fdea5a536e0c7668ba961bb",
+    "bytes": 264735
+  },
+  {
+    "file": "screenshots/11-conversas.png",
+    "sha256": "4b5ea07e801e699a0cf0db1198cb454ecf536fa6668444269f2fa3604dca0f04",
+    "bytes": 195886
+  },
+  {
+    "file": "screenshots/12-card-detalhes.png",
+    "sha256": "b00c777ea3412d9aa78961bf7e6b4d8c095ae9276ab2ddc0d57cd79fd9076182",
+    "bytes": 403259
+  },
+  {
+    "file": "screenshots/mobile-01-encontros.png",
+    "sha256": "789f7c0591fe2c389910171b06c5ea690f17664267ae5d17c38a35b8f12a4df0",
+    "bytes": 376409
+  },
+  {
+    "file": "screenshots/mobile-07-por-perto.png",
+    "sha256": "7fddca94ad3c197865fdd356beb9fab0cc7dfbd7c6346ec68d879e6a3dfb0164",
+    "bytes": 360884
+  }
+]

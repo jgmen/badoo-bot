@@ -1,5 +1,7 @@
 # Análise do projeto e referência visual
 
+> Registro histórico. Em 17/11/2026, o modo de demonstração foi removido. O aplicativo atual abre diretamente na conexão e usa apenas a conta conectada; veja `README.md`.
+
 Inspeção realizada em 13/11/2026. Este documento registra estrutura e comportamento; não contém dados da sessão ou de usuários reais.
 
 ## Integração posterior com backend

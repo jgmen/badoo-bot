@@ -11,11 +11,12 @@ from backend.badoo_api.badoo.protocol import PINGBACK_CONSTANT
 TEST_TOKEN = "integration-test-access-token-0123456789"
 TEST_SESSION = "fixture-session-not-a-real-cookie"
 
+# Formulário novo (MinorFeature 39 + 674), no formato observado em 2026-11-17.
 SEARCH_SETTINGS = {
     "current_settings": {
         "gender": [2],
         "age": {"start": 18, "end": 40},
-        "distance": {"fixed_end": "d_50"},
+        "distance": {"end": 12},
         "tiw_phrase_id": 10003,
     },
     "settings_form": {
@@ -26,11 +27,10 @@ SEARCH_SETTINGS = {
             "min_range": 4,
         },
         "distance_slider_settings": {
-            "fixed_values": [
-                {"value": "d_city", "name": "Na cidade", "position": 0},
-                {"value": "d_50", "name": "Até 50 km", "position": 50},
-                {"value": "d_100", "name": "Até 100 km", "position": 100},
-            ]
+            "min_value": 2,
+            "max_value": 161,
+            "step": 1,
+            "unit_type": 1,
         },
         "tiw_ideas": [
             {"tiw_phrase_id": 10003, "tiw_phrase": "Namorar"},
@@ -42,7 +42,7 @@ SEARCH_SETTINGS = {
         "filters": [
             {
                 "id": "relationship",
-                "title": "Status",
+                "display_text": "Relationship",
                 "select_type": 1,
                 "options": [
                     {"id": "Single", "display_text": "Solteiro(a)"},
@@ -50,13 +50,53 @@ SEARCH_SETTINGS = {
                 ],
             },
             {
+                "id": "pet",
+                "display_text": "Pets",
+                "select_type": 2,
+                "options": [
+                    {"id": "Cat", "display_text": "Gato(s)"},
+                    {"id": "Dog", "display_text": "Cachorro(s)"},
+                    {"id": "None", "display_text": "Nenhum"},
+                ],
+            },
+            {
+                "id": "height",
+                "display_text": "Height",
+                "select_type": 3,
+                "options": [
+                    {"id": "-1", "display_text": "Sem mínimo"},
+                    {"id": "2", "display_text": "150 cm"},
+                    {"id": "3", "display_text": "160 cm"},
+                ],
+                "additional_options": [
+                    {"id": "-1", "display_text": "Sem máximo"},
+                    {"id": "4", "display_text": "169 cm"},
+                    {"id": "5", "display_text": "179 cm"},
+                ],
+            },
+            {
+                "id": "languages",
+                "display_text": "Language",
+                "select_type": 1,
+                "options": [
+                    {"id": "en", "display_text": "Inglês"},
+                    {"id": "pt", "display_text": "Português"},
+                ],
+            },
+            {
+                "id": "verified",
+                "display_text": "Photo verified",
+                "select_type": 1,
+                "options": [{"id": "1", "display_text": "Só verificados"}],
+            },
+            {
                 "id": "smoking",
-                "title": "Fumo",
+                "display_text": "Smoking",
                 "select_type": 1,
                 "is_locked": True,
                 "options": [{"id": "Non-smoker", "display_text": "Não fumante"}],
             },
-        ]
+        ],
     },
 }
 
@@ -124,6 +164,33 @@ class FakeBadoo:
         self.calls = []
         self.started = False
         self.location_id = 922540
+        self.minor_features = None
+        self.search_current = copy.deepcopy(SEARCH_SETTINGS["current_settings"])
+        # Filtros estendidos ativos: {id: (options, additional_options, can_relax)}.
+        self.search_active = {}
+        # Simula o servidor zerando os filtros estendidos num novo startup.
+        self.reset_filters_on_startup = True
+        # Como no servidor: algumas sessões trazem max_filters e são cortadas
+        # nos primeiros N do request; outras não têm limite.
+        self.max_filters = 3
+
+    def search_view(self):
+        view = copy.deepcopy(SEARCH_SETTINGS)
+        view["current_settings"] = copy.deepcopy(self.search_current)
+        if self.max_filters:
+            view["extended_settings"]["max_filters"] = self.max_filters
+        view["current_settings"]["location_id"] = self.location_id
+        view["settings_form"]["location_name"] = FIXTURE_CITIES.get(
+            self.location_id, ("Desconhecida",)
+        )[0]
+        for group in view["extended_settings"]["filters"]:
+            chosen, extra, relax = self.search_active.get(group["id"], ([], [], True))
+            group["can_relax"] = relax
+            for option in group.get("options") or []:
+                option["selected"] = option["id"] in chosen
+            for option in group.get("additional_options") or []:
+                option["selected"] = option["id"] in extra
+        return view
 
     def __call__(self, request):
         command = request.url.query.decode()
@@ -135,6 +202,10 @@ class FakeBadoo:
         self.calls.append((command, payload))
         if command == "SERVER_APP_STARTUP":
             self.started = True
+            startup = payload["body"][0]["server_app_startup"]
+            self.minor_features = startup.get("supported_minor_features")
+            if self.reset_filters_on_startup:
+                self.search_active = {}
             return httpx.Response(
                 200,
                 json=envelope(
@@ -461,21 +532,38 @@ class FakeBadoo:
                 200, json=envelope(387, "client_acknowledge_command", {})
             )
         if command == "SERVER_GET_SEARCH_SETTINGS":
-            settings = copy.deepcopy(SEARCH_SETTINGS)
-            settings["current_settings"]["location_id"] = self.location_id
-            settings["settings_form"]["location_name"] = FIXTURE_CITIES.get(
-                self.location_id, ("Desconhecida",)
-            )[0]
             return httpx.Response(
-                200, json=envelope(504, "client_search_settings", settings)
+                200, json=envelope(504, "client_search_settings", self.search_view())
             )
         if command == "SERVER_SAVE_SEARCH_SETTINGS":
             saved = payload["body"][0]["server_save_search_settings"]
-            result = copy.deepcopy(SEARCH_SETTINGS)
-            result["current_settings"].update(saved.get("settings") or {})
-            if saved.get("extended_settings"):
-                result["extended_settings"] = saved["extended_settings"]
+            settings = saved.get("settings") or {}
+            # Formato do cliente oficial: só estes campos em settings.
+            assert set(settings) <= {
+                "age",
+                "distance",
+                "gender",
+                "location_id",
+                "tiw_phrase_id",
+            }, settings
+            if "distance" in settings:
+                assert settings["distance"].get("start") == 1, settings
+            self.search_current.update(settings)
+            active = {}
+            for item in (saved.get("extended_settings") or {}).get("filters") or []:
+                # Só os filtros ativos e só as opções escolhidas.
+                assert all(o.get("selected") for o in item.get("options") or [])
+                active[item["id"]] = (
+                    [o["id"] for o in item.get("options") or []],
+                    [o["id"] for o in item.get("additional_options") or []],
+                    item.get("can_relax", True),
+                )
+            # Com limite, o servidor guarda os primeiros N e descarta o resto sem erro.
+            items = list(active.items())
+            if self.max_filters:
+                items = items[: self.max_filters]
+            self.search_active = dict(items)
             return httpx.Response(
-                200, json=envelope(504, "client_search_settings", result)
+                200, json=envelope(504, "client_search_settings", self.search_view())
             )
         raise AssertionError("Unexpected upstream operation: " + command)

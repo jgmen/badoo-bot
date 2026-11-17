@@ -1,3 +1,5 @@
+import asyncio
+import contextlib
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -13,8 +15,34 @@ from fastapi.staticfiles import StaticFiles
 from .badoo.client import BadooClient
 from .config import Settings
 from .errors import ApiError
+from .features.likes import LikeCounter
 from .features.routes import router
+from .inbox import MemoryInbox, RedisInbox, Watcher
+from .inbox.drafts import DraftStore
+from .inbox.agent_routes import router as agent_router
+from .inbox.routes import drafts_router
+from .inbox.routes import router as inbox_router
 from .security import require_operator
+from .session import router as session_router
+
+
+async def create_inbox(configuration: Settings):
+    options = dict(
+        debounce=configuration.watcher_debounce,
+        max_wait=configuration.watcher_max_wait,
+        lease=configuration.inbox_lease,
+    )
+    if not configuration.redis_url:
+        return MemoryInbox(**options)
+    inbox = RedisInbox(configuration.redis_url, **options)
+    try:
+        await inbox.ping()
+    except Exception as error:
+        await inbox.close()
+        raise RuntimeError(
+            "REDIS_URL configurado, mas o Redis não respondeu. Rode `make redis`."
+        ) from error
+    return inbox
 
 
 def create_app(
@@ -26,9 +54,31 @@ def create_app(
     async def lifespan(app):
         app.state.settings = configuration
         app.state.badoo = BadooClient(configuration, transport)
+        app.state.inbox = await create_inbox(configuration)
+        redis = getattr(app.state.inbox, "redis", None)
+        app.state.drafts = DraftStore(redis) if redis is not None else None
+        app.state.likes = LikeCounter(redis)
+        app.state.watcher = None
+        if configuration.watcher_enabled and configuration.session:
+            app.state.watcher = Watcher(
+                app.state.badoo,
+                app.state.inbox,
+                configuration.watcher_poll,
+                backfill=configuration.watcher_backfill,
+            )
+            app.state.watcher.start()
         try:
             yield
         finally:
+            # Login do ChatGPT pendente: encerra o app-server do Codex.
+            login = getattr(app.state, "chatgpt_login", None) or {}
+            if login.get("task"):
+                login["task"].cancel()
+                with contextlib.suppress(asyncio.CancelledError, Exception):
+                    await login["task"]
+            if app.state.watcher:
+                await app.state.watcher.stop()
+            await app.state.inbox.close()
             await app.state.badoo.close()
 
     app = FastAPI(
@@ -41,6 +91,10 @@ def create_app(
         lifespan=lifespan,
     )
     app.include_router(router)
+    app.include_router(session_router)
+    app.include_router(inbox_router)
+    app.include_router(drafts_router)
+    app.include_router(agent_router)
 
     @app.middleware("http")
     async def private_responses(request: Request, call_next):

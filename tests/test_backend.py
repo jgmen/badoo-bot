@@ -193,6 +193,12 @@ def test_set_location_validates_city_id(api):
     assert not any(c == "SERVER_SAVE_LOCATION" for c, _ in upstream.calls)
 
 
+def test_startup_announces_minor_features_for_new_filter_form(api):
+    client, upstream = api
+    client.get("/api/v1/search-settings")
+    assert upstream.minor_features == [39, 674, 675, 725]
+
+
 def test_search_settings_read_normalizes_form(api):
     client, upstream = api
     data = client.get("/api/v1/search-settings").json()
@@ -203,37 +209,108 @@ def test_search_settings_read_normalizes_form(api):
         18,
         40,
     )
-    assert data["distance_value"] == "d_50" and len(data["distances"]) == 3
-    assert data["intention_id"] == 10003 and {o["id"] for o in data["intentions"]} == {
-        10003,
-        10002,
-    }
-    groups = {g["id"]: g for g in data["filters"]}
-    assert (
-        groups["relationship"]["locked"] is False
-        and groups["smoking"]["locked"] is True
+    assert (data["distance_km"], data["distance_min_km"], data["distance_max_km"]) == (
+        12,
+        2,
+        161,
     )
+    assert data["distances"] == [] and data["distance_value"] is None
+    assert data["max_filters"] == 3 and data["active_filters"] == 0
+    groups = {g["id"]: g for g in data["filters"]}
+    assert groups["relationship"]["kind"] == "single"
+    assert groups["pet"]["kind"] == "multi" and groups["pet"]["multi"] is True
+    height = groups["height"]
+    assert height["kind"] == "range"
+    assert [o["id"] for o in height["max_options"]] == ["-1", "4", "5"]
+    assert groups["smoking"]["locked"] is True
 
 
-def test_search_settings_save_applies_only_sent_edits(api):
+def test_search_settings_save_uses_official_format(api):
     client, upstream = api
     result = client.post(
         "/api/v1/search-settings",
         json={
             "gender": "everyone",
             "age_end": 41,
-            "distance_value": "d_100",
-            "intention_id": 10002,
-            "filters": {"relationship": ["Single"]},
+            "distance_km": 30,
+            "filters": {
+                "languages": ["en"],
+                "pet": {"options": ["Cat", "Dog"], "can_relax": False},
+                "height": {"options": ["3"], "max_options": ["5"]},
+            },
         },
     ).json()
-    assert result["gender"] == "everyone" and result["age_end"] == 41
-    assert result["distance_value"] == "d_100" and result["intention_id"] == 10002
-    rel = next(g for g in result["filters"] if g["id"] == "relationship")
-    assert [o["id"] for o in rel["options"] if o["selected"]] == ["Single"]
-    sent = upstream.calls[-1][1]["body"][0]["server_save_search_settings"]["settings"]
-    assert sent["gender"] == [1, 2] and sent["age"]["end"] == 41
-    assert sent["distance"]["fixed_end"] == "d_100" and sent["tiw_phrase_id"] == 10002
+    sent = upstream.calls[-1][1]["body"][0]["server_save_search_settings"]
+    assert sent["settings"] == {
+        "age": {"start": 18, "end": 41},
+        "distance": {"start": 1, "end": 30},
+        "gender": [1, 2],
+        "location_id": 922540,
+    }
+    assert sent["extended_settings"]["filters"] == [
+        {
+            "id": "languages",
+            "options": [{"id": "en", "selected": True}],
+            "can_relax": True,
+        },
+        {
+            "id": "pet",
+            "options": [
+                {"id": "Cat", "selected": True},
+                {"id": "Dog", "selected": True},
+            ],
+            "can_relax": False,
+        },
+        {
+            "id": "height",
+            "options": [{"id": "3", "selected": True}],
+            "additional_options": [{"id": "5", "selected": True}],
+            "can_relax": True,
+        },
+    ]
+    assert result["distance_km"] == 30 and result["active_filters"] == 3
+    groups = {g["id"]: g for g in result["filters"]}
+    assert [o["id"] for o in groups["pet"]["options"] if o["selected"]] == [
+        "Cat",
+        "Dog",
+    ]
+    assert groups["pet"]["can_relax"] is False
+    assert [o["id"] for o in groups["height"]["max_options"] if o["selected"]] == ["5"]
+
+
+def test_search_settings_keep_active_filters_when_not_sent(api):
+    client, upstream = api
+    client.post("/api/v1/search-settings", json={"filters": {"languages": ["pt"]}})
+    client.post("/api/v1/search-settings", json={"age_start": 20})
+    sent = upstream.calls[-1][1]["body"][0]["server_save_search_settings"]
+    assert sent["extended_settings"]["filters"] == [
+        {
+            "id": "languages",
+            "options": [{"id": "pt", "selected": True}],
+            "can_relax": True,
+        }
+    ]
+    # Lista vazia limpa todos.
+    result = client.post("/api/v1/search-settings", json={"filters": {}}).json()
+    assert result["active_filters"] == 0
+
+
+def test_search_settings_intention_only_sent_when_changed(api):
+    client, upstream = api
+    client.post("/api/v1/search-settings", json={"age_start": 20})
+    assert (
+        "tiw_phrase_id"
+        not in upstream.calls[-1][1]["body"][0]["server_save_search_settings"][
+            "settings"
+        ]
+    )
+    client.post("/api/v1/search-settings", json={"intention_id": 10002})
+    assert (
+        upstream.calls[-1][1]["body"][0]["server_save_search_settings"]["settings"][
+            "tiw_phrase_id"
+        ]
+        == 10002
+    )
 
 
 def test_search_settings_reject_locked_filter_before_saving(api):
@@ -245,14 +322,66 @@ def test_search_settings_reject_locked_filter_before_saving(api):
     assert not any(c == "SERVER_SAVE_SEARCH_SETTINGS" for c, _ in upstream.calls)
 
 
+def test_search_settings_reject_more_than_max_filters(api):
+    client, upstream = api
+    response = client.post(
+        "/api/v1/search-settings",
+        json={
+            "filters": {
+                "languages": ["en"],
+                "pet": ["Cat"],
+                "relationship": ["Single"],
+                "verified": ["1"],
+            }
+        },
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "TOO_MANY_FILTERS"
+    assert not any(c == "SERVER_SAVE_SEARCH_SETTINGS" for c, _ in upstream.calls)
+
+
+def test_search_settings_without_server_limit_accept_more_filters(api):
+    client, upstream = api
+    upstream.max_filters = None
+    assert client.get("/api/v1/search-settings").json()["max_filters"] is None
+    result = client.post(
+        "/api/v1/search-settings",
+        json={
+            "filters": {
+                "languages": ["en"],
+                "pet": ["Cat"],
+                "relationship": ["Single"],
+                "verified": ["1"],
+                "height": {"options": ["2"], "max_options": ["5"]},
+            }
+        },
+    )
+    assert result.status_code == 200
+    assert result.json()["active_filters"] == 5
+    sent = upstream.calls[-1][1]["body"][0]["server_save_search_settings"]
+    assert [f["id"] for f in sent["extended_settings"]["filters"]] == [
+        "languages",
+        "pet",
+        "relationship",
+        "verified",
+        "height",
+    ]
+
+
 @pytest.mark.parametrize(
     "payload",
     [
-        {"distance_value": "d_nonexistent"},
+        {"distance_km": 1},
+        {"distance_km": 162},
+        {"distance_value": "d_50"},
         {"age_start": 50, "age_end": 40},
         {"age_end": 41, "age_start": 40},
         {"filters": {"relationship": ["Married"]}},
+        {"filters": {"relationship": ["Single", "Taken"]}},
         {"filters": {"unknown": ["x"]}},
+        {"filters": {"height": {"options": ["9"]}}},
+        {"filters": {"height": {"options": ["2", "3"]}}},
+        {"filters": {"pet": {"options": ["Cat"], "max_options": ["5"]}}},
         {"intention_id": 99999},
     ],
 )
@@ -260,6 +389,46 @@ def test_search_settings_invalid_edits_are_rejected(api, payload):
     client, upstream = api
     assert client.post("/api/v1/search-settings", json=payload).status_code == 422
     assert not any(c == "SERVER_SAVE_SEARCH_SETTINGS" for c, _ in upstream.calls)
+
+
+def test_search_filters_are_reapplied_after_startup(tmp_path):
+    path = tmp_path / "filters.json"
+    upstream = FakeBadoo()
+    config = settings(filters_path=str(path))
+    with TestClient(create_app(config, httpx.MockTransport(upstream))) as client:
+        client.headers["Authorization"] = f"Bearer {TEST_TOKEN}"
+        client.post("/api/v1/search-settings", json={"filters": {"languages": ["en"]}})
+    assert json.loads(path.read_text())["filters"][0]["id"] == "languages"
+    assert oct(path.stat().st_mode & 0o777) == "0o600"
+    # Novo processo: o startup zera os filtros no servidor e o cliente os reaplica.
+    upstream.calls.clear()
+    with TestClient(create_app(config, httpx.MockTransport(upstream))) as client:
+        client.headers["Authorization"] = f"Bearer {TEST_TOKEN}"
+        data = client.get("/api/v1/search-settings").json()
+    commands = [c for c, _ in upstream.calls]
+    assert commands[:3] == [
+        "SERVER_APP_STARTUP",
+        "SERVER_GET_SEARCH_SETTINGS",
+        "SERVER_SAVE_SEARCH_SETTINGS",
+    ]
+    languages = next(g for g in data["filters"] if g["id"] == "languages")
+    assert [o["id"] for o in languages["options"] if o["selected"]] == ["en"]
+
+
+def test_search_filters_not_resaved_when_server_kept_them(tmp_path):
+    path = tmp_path / "filters.json"
+    upstream = FakeBadoo()
+    upstream.reset_filters_on_startup = False
+    config = settings(filters_path=str(path))
+    for _ in range(2):
+        with TestClient(create_app(config, httpx.MockTransport(upstream))) as client:
+            client.headers["Authorization"] = f"Bearer {TEST_TOKEN}"
+            client.post("/api/v1/search-settings", json={"filters": {"pet": ["Dog"]}})
+    upstream.calls.clear()
+    with TestClient(create_app(config, httpx.MockTransport(upstream))) as client:
+        client.headers["Authorization"] = f"Bearer {TEST_TOKEN}"
+        client.get("/api/v1/search-settings")
+    assert [c for c, _ in upstream.calls].count("SERVER_SAVE_SEARCH_SETTINGS") == 0
 
 
 def test_matches_and_likes_feed(api):
@@ -918,3 +1087,50 @@ def test_outgoing_calls_are_serialized_and_queue_is_bounded():
             await client.close()
 
     asyncio.run(scenario())
+
+
+def test_session_cookie_remembers_browser_without_exposing_token(api):
+    client, upstream = api
+    started = client.post("/api/v1/session")
+    assert started.status_code == 200
+    header = started.headers["set-cookie"].lower()
+    assert "httponly" in header and "samesite=strict" in header
+    assert "path=/api" in header and "max-age=2592000" in header
+    assert TEST_TOKEN.lower() not in header
+    cookie = client.cookies.get("badoo_operator")
+    assert cookie and TEST_TOKEN not in cookie
+
+    # Sem a chave: o cookie autentica leituras e escritas da mesma origem.
+    client.headers.pop("Authorization")
+    assert client.get("/api/v1/status").json()["configured"] is True
+    same = client.post(
+        "/api/v1/messages",
+        json={"person_id": "x", "text": "oi"},
+        headers={"Origin": "http://testserver"},
+    )
+    assert same.status_code != 401 and same.status_code != 403
+    foreign = client.post(
+        "/api/v1/messages",
+        json={"person_id": "x", "text": "oi"},
+        headers={"Origin": "https://evil.example"},
+    )
+    assert foreign.status_code == 403
+
+    # Cookie de outra chave (ou adulterado) não vale.
+    client.cookies.set("badoo_operator", "0" * 64, path="/api")
+    assert client.get("/api/v1/status").status_code == 401
+
+    client.cookies.set("badoo_operator", cookie, path="/api")
+    ended = client.delete("/api/v1/session")
+    assert (
+        ended.status_code == 200 and "max-age=0" in ended.headers["set-cookie"].lower()
+    )
+    client.cookies.clear()
+    assert client.get("/api/v1/status").status_code == 401
+
+
+def test_session_requires_valid_key(api):
+    client, _ = api
+    client.headers["Authorization"] = "Bearer wrong-key-wrong-key-wrong-key-wrong"
+    response = client.post("/api/v1/session")
+    assert response.status_code == 401 and "set-cookie" not in response.headers

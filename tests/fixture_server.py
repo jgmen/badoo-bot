@@ -12,3 +12,19 @@ def create_fixture_app():
         Settings(access_token=TEST_TOKEN, session=TEST_SESSION, min_interval=0),
         httpx.MockTransport(FakeBadoo()),
     )
+
+
+def create_agent_fixture_app():
+    """Com Redis e CODEX_HOME de teste (variáveis TEST_REDIS_URL/TEST_CODEX_HOME)."""
+    import os
+
+    return create_app(
+        Settings(
+            access_token=TEST_TOKEN,
+            session=TEST_SESSION,
+            min_interval=0,
+            redis_url=os.environ["TEST_REDIS_URL"],
+            codex_home=os.environ["TEST_CODEX_HOME"],
+        ),
+        httpx.MockTransport(FakeBadoo()),
+    )

@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { badooIcons } from './BadooIcons'
 
 const paths = {
   gauge: 'M4 18a9 9 0 1 1 16 0M12 14l5-5M8 21h8',
@@ -41,8 +42,12 @@ const paths = {
   mountain: 'm2 21 7-16 4 8 3-6 6 14H2Zm4-8 3 2 3-2',
 } as const
 
-export type IconName = keyof typeof paths
+export type IconName = keyof typeof paths | keyof typeof badooIcons
 
 export function Icon({ name, size = 24, filled = false, className = '', style }: { name: IconName; size?: number; filled?: boolean; className?: string; style?: CSSProperties }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className} style={style}><path d={paths[name]} /></svg>
+  if (name in badooIcons) {
+    const icon = badooIcons[name as keyof typeof badooIcons]
+    return <svg width={size} height={size} viewBox={icon.viewBox} fill="none" aria-hidden="true" className={`badoo-icon ${className}`} style={style}>{icon.shape}</svg>
+  }
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className} style={style}><path d={paths[name as keyof typeof paths]} /></svg>
 }

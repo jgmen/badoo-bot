@@ -124,6 +124,10 @@ python-dotenv==1.2.4
     #   badoo-bot (pyproject.toml)
 python-slugify==8.0.4
     # via pytest-playwright
+redis==6.4.0
+    # via
+    #   -c requirements.txt
+    #   badoo-bot (pyproject.toml)
 requests==2.32.4
     # via
     #   -c requirements.txt

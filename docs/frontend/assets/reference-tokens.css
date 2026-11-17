@@ -1,0 +1,31 @@
+/* Referência de pesquisa, sem efeito sobre o frontend local.
+   Valores arredondados de getComputedStyle; veja ../evidence/*.json. */
+@font-face { font-family: 'Beausite Classic'; src: url('./beausite-classic-350.woff2') format('woff2'); font-weight: 350; }
+@font-face { font-family: 'Beausite Classic'; src: url('./beausite-classic-400.woff2') format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Beausite Classic'; src: url('./beausite-classic-500.woff2') format('woff2'); font-weight: 500; }
+@font-face { font-family: 'Beausite Classic'; src: url('./beausite-classic-600.woff2') format('woff2'); font-weight: 600; }
+@font-face { font-family: 'Beausite Classic'; src: url('./beausite-classic-700.woff2') format('woff2'); font-weight: 700; }
+:root {
+ --badoo-reference-font: 'Beausite Classic', system-ui, sans-serif;
+ --badoo-reference-text: #121212;
+ --badoo-reference-surface: #fff;
+ --badoo-reference-backdrop: #e9d8ff;
+ --badoo-reference-shell: 640px;
+ --badoo-reference-card-max: 608px;
+ --badoo-reference-sheet-max: 528px;
+ --badoo-reference-header-height: 50px;
+ --badoo-reference-body-size: 17px;
+ --badoo-reference-body-weight: 350;
+ --badoo-reference-body-line: 24px;
+ --badoo-reference-title-size: 24px;
+ --badoo-reference-title-weight: 700;
+ --badoo-reference-card-name-size: 21px;
+ --badoo-reference-card-name-weight: 600;
+ --badoo-reference-card-radius: 16px;
+ --badoo-reference-action-size: 64px;
+ --badoo-reference-action-radius: 32px;
+ --badoo-reference-button-height: 54px;
+ --badoo-reference-button-radius: 27px;
+ --badoo-reference-spacing: 16px;
+ --badoo-reference-action-shadow: 0 5px 10px rgb(0 0 0 / 10%);
+}

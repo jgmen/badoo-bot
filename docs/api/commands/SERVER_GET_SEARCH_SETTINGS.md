@@ -10,8 +10,20 @@
 | tipo protobuf do request | `badoo.bma.ServerGetSearchSettings` |
 | `message_type` da resposta (envelope) | 504 (`CLIENT_SEARCH_SETTINGS`) |
 | corpos (`body[].message_type`) na resposta | 504 `CLIENT_SEARCH_SETTINGS` |
-| páginas / ações que disparam | `/encounters` ao clicar no ícone de filtros do navbar (abre o painel; não salvei nada). |
+| páginas / ações que disparam | `/encounters` ao clicar no ícone de filtros do navbar (`[data-qa="navbar-icon"]`), que abre o painel. |
 | efeito colateral | nenhum conhecido (leitura) |
+
+## Formulário legado × formulário novo (sessão 6, 2026-11-17)
+
+O mesmo request (`{context_type:1}`) devolve formulários diferentes conforme o `supported_minor_features` anunciado no `SERVER_APP_STARTUP` da sessão:
+
+| | legado (startup sem as flags) | novo (com `MinorFeature` `39, 674, 675, 725`) |
+|---|---|---|
+| `extended_settings.filters` | 7: `languages, height, sexuality, relationship, children, drinking, smoking`; 4 com `is_locked:true` | 14: `height, verified, user_intention, smoking, personality, sexuality, zodiac, children, relationship, pet, education_level_array, belief, drinking, languages`; nenhum travado |
+| `current_settings.distance` | `{fixed_end: "a_<país>_<região>_<cidade>_50_Km"}`, opções em `distance_slider_settings.fixed_values` | `{end: <km>}`, slider `min_value 2`, `max_value 161`, `step 1` |
+| filtros estendidos salvos | aceitos, mas **não aplicados** à fila | aplicados |
+
+`extended_settings.max_filters` (3, com `max_filters_explanation` "Os 3 primeiros são de graça! …") vem em algumas sessões e não em outras, independentemente das flags; quando vem, o servidor guarda só os 3 primeiros filtros do save. Detalhes em `SERVER_SAVE_SEARCH_SETTINGS.md` ("Limite de filtros ativos"). Formulários intermediários (só parte das flags) estão na tabela de `SERVER_SAVE_SEARCH_SETTINGS.md`. `context_type` 1 e 2 devolvem o mesmo conjunto; 3 é recusado. Formato do save, catálogo e testes de aplicação em [`SERVER_SAVE_SEARCH_SETTINGS.md`](SERVER_SAVE_SEARCH_SETTINGS.md).
 
 ## O que faz
 

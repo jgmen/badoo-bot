@@ -321,6 +321,10 @@ Strings trocadas por `"<str>"`. Números que não são enums/flags foram zerados
 - Buscar a fila várias vezes **sem votar** devolve subconjuntos sobrepostos do mesmo grupo de perfis (ordem embaralhada). Buscar não consome a fila.
 - Testes de projeção isolada (`number:3`, 1 id por chamada) para 431, 410, 541, 545, 460, 470, 1457, 1488, 320, 432, 920, 1120, 1434–1436: nenhum campo voltou para os perfis da fila. A busca de projeções pendentes não avançou por aqui.
 
+## Cota de likes: o campo sumiu (2026-11-14, observado)
+
+Com a conta grátis, `client_encounters` voltou só com `$gpb`, `offset`, `results` e `search_context`, **sem `quota`**. Testei com o request do backend e com um mínimo (`number:3`, projeção `[200]`), antes e depois de um like aceito. `SERVER_GET_COMMON_SETTINGS` (398) também não trouxe `voting_quota`, nem a resposta do voto (`vote_response_type:1, match_mode:0, accent_color:0`). **Inferido:** o servidor omite o campo (pode ser cota cheia/indefinida); a cota esgotada continua chegando como `vote_response_type:5` com `required_action` 4/9. O backend agora conta os likes do dia por conta própria (`GET /api/v1/likes-quota`, `features/likes.py`).
+
 ## Cota de likes (sessão 4, observado)
 
 Toda resposta traz `quota {"$gpb":"badoo.bma.VotingQuota","yes_votes_quota":N}`, além de `offset`, `search_context` e `results[]` (cada um com `user` e `has_user_voted`). Com `number:3` e uma projeção mínima, é um jeito barato de consultar a cota restante sem votar. Observado: `49` depois de 1 like na sessão 3.

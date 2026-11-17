@@ -96,3 +96,14 @@ SUPPORTED_FEATURES = (
     1004,
     431,
 )
+
+# MinorFeature anunciadas no SERVER_APP_STARTUP (sessão 6, 2026-11-17), medidas
+# uma a uma contra SERVER_GET_SEARCH_SETTINGS:
+#   39  distância de busca numérica (distance.end em km, slider 2–161);
+#   674 filtros "verified" e "user_intention";
+#   675 filtros "personality", "zodiac", "pet", "education_level_array", "belief";
+#   725 tira o is_locked de todos (sem ela height/smoking/children/drinking… vêm
+#       travados e não são aplicados à fila).
+# As quatro reproduzem o formulário do cliente web oficial (14 filtros, nenhum
+# travado). Só estas, para não alterar outras respostas que o projeto interpreta.
+SUPPORTED_MINOR_FEATURES = (39, 674, 675, 725)

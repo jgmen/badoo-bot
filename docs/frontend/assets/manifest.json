@@ -1,0 +1,52 @@
+[
+  {
+    "file": "styles-00.css",
+    "source": "inline style",
+    "sha256": "9489ad716e558c26927f23dcafa7aeaee4b7ca8da830b7cc979e5be8b03ff5a4"
+  },
+  {
+    "file": "styles-01.css",
+    "source": "inline style",
+    "sha256": "1fe8137ea33a6a0ef3198c899d906f362ba53386776a144130a469d80528dc9b"
+  },
+  {
+    "file": "styles-02.css",
+    "source": "inline style",
+    "sha256": "c5328cf91bdc3f5d8396763cca0e337b81d80017ad4df2ca6f42a25d78b4b53f"
+  },
+  {
+    "file": "styles-03.css",
+    "source": "inline style",
+    "sha256": "1406be18b1da62c026dd04bf45b90bb6d530ba9a48e44fdbb79733e3b67b27d4"
+  },
+  {
+    "file": "styles-04.css",
+    "source": "https://usc1.ecdn2.badoocdn.com/i/aco/usc1.badoo.com/v2/-/mobileweb/webdist/css/platform-badoo.ltr.be9253a308bb68e04163.css",
+    "sha256": "78625d02334a1d76ca9be2f9ad3094756cd8a813ff32805d2324ec94cf75127f"
+  },
+  {
+    "file": "beausite-classic-700.woff2",
+    "source": "styles-01.css @font-face data URI",
+    "sha256": "6c998474f16548dae74e3255e7778264934504a5e7d92b005629567108a54e4a"
+  },
+  {
+    "file": "beausite-classic-600.woff2",
+    "source": "styles-01.css @font-face data URI",
+    "sha256": "21a5d44ceaf92d9a01e7f2ba51f16ee2cfd87dccc43ee651f4237cd4f2f7eccc"
+  },
+  {
+    "file": "beausite-classic-500.woff2",
+    "source": "styles-01.css @font-face data URI",
+    "sha256": "ddc57beee678f88777d5eea436f3a762ed1a171fb5a273c0e075af586d9703fb"
+  },
+  {
+    "file": "beausite-classic-400.woff2",
+    "source": "styles-01.css @font-face data URI",
+    "sha256": "c1d47280d7e18c0ef1e0d77d754e32a253f4abbc32c39a3d6b3094c03c6c176c"
+  },
+  {
+    "file": "beausite-classic-350.woff2",
+    "source": "styles-01.css @font-face data URI",
+    "sha256": "5e34e4d134d556c9c4444cb21c201068b404a0fcb6495581f26430e29e1927fe"
+  }
+]

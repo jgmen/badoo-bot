@@ -1,0 +1,779 @@
+{
+  "date": "2026-11-17",
+  "tools": [
+    "Playwright",
+    "Chromium",
+    "REA CDP"
+  ],
+  "rea_evidence_id": "ev_8540bc92e3e21ad151ffd95c1cf1d003ec7640f74c74d38ea7d71348d33f6982",
+  "reference_origin": "https://usc1.badoo.com",
+  "local_origin": "http://127.0.0.1:5173",
+  "snapshots": [
+    {
+      "file": "after-local-advanced-390.png",
+      "bytes": 45545,
+      "sha256": "297ab8a7d9f8331a2b9665dcb256fa9c5d96a7837bd65f3cf6375ead8b63b9cc"
+    },
+    {
+      "file": "after-local-age-390.png",
+      "bytes": 237807,
+      "sha256": "66f9919dabadb6f570b0943ce29352a507ec9d26a0379a7750b03858c90b2a47"
+    },
+    {
+      "file": "after-local-agent-modelo-1440.png",
+      "bytes": 63510,
+      "sha256": "02eb309b07637d7e827042d2c3c9aeb32a809e17393c8a717ab150176f3ef31a"
+    },
+    {
+      "file": "after-local-agent-modelo-390.png",
+      "bytes": 45028,
+      "sha256": "9adb8b1616dd25de069f98b0a711236b7ac9a5a64de5c703e90e825de9dc4984"
+    },
+    {
+      "file": "after-local-agent-pessoas-390.png",
+      "bytes": 66566,
+      "sha256": "20c55d3760bb68f83d137ee00acad1c39dd86521215eff2b4ff227191d129c37"
+    },
+    {
+      "file": "after-local-agent-prompts-390.png",
+      "bytes": 55392,
+      "sha256": "e46f76bf5b64ddbe6841577bc4e45ad8536f49f9df56645e2ee011e285a6f9cd"
+    },
+    {
+      "file": "after-local-agent-rascunhos-390.png",
+      "bytes": 49959,
+      "sha256": "9895173f64f27173a20f8e86f205cb5072b1cd390b566c363fc5b3895bf8897d"
+    },
+    {
+      "file": "after-local-agent-regerar-390.png",
+      "bytes": 79393,
+      "sha256": "574739418251b7717887fc9beeefb31332b1893ce5265a74e932c55bd0c2a8f5"
+    },
+    {
+      "file": "after-local-agent-revisão-390.png",
+      "bytes": 45788,
+      "sha256": "7fb77b869469bf78b6e77bb053d5a7a880f59b3fdb3aa0fe48fe0b23ddaa910f"
+    },
+    {
+      "file": "after-local-connections-1440.png",
+      "bytes": 158041,
+      "sha256": "a8ec736c108c8edfd2f367d80c7489cb873da1e2f4b9759831fbada7cdbaaf7b"
+    },
+    {
+      "file": "after-local-connections-390.png",
+      "bytes": 107208,
+      "sha256": "1ed108dfd5315ef3bedfdfa42d6cd8deaf65bf597650e7332f2a059b5686e39a"
+    },
+    {
+      "file": "after-local-encounters-1440.png",
+      "bytes": 267395,
+      "sha256": "46d81976d3dd579d2526770983df90e165c6fe37df6ff79860201182dbff22c1"
+    },
+    {
+      "file": "after-local-encounters-390.png",
+      "bytes": 163143,
+      "sha256": "1fe4de6a9437e05749d73a8fc3990f3876389b95b58421979832729162c2e75f"
+    },
+    {
+      "file": "after-local-filters-390.png",
+      "bytes": 130911,
+      "sha256": "56fd66376d4ae35494ec57c8c717f047cf9fa1f50ce3d72ec2b3c4030b51c027"
+    },
+    {
+      "file": "after-local-gallery-390.png",
+      "bytes": 235757,
+      "sha256": "a9ab38b2082afc02f5ec4c62ceff23aac295abf5ce67339ae040e3dab4b1c275"
+    },
+    {
+      "file": "after-local-likes-1440.png",
+      "bytes": 706723,
+      "sha256": "519004e3869416095267a064be4ede5dff7f9bf6a253507598e17b3f2dd2e7ed"
+    },
+    {
+      "file": "after-local-likes-390.png",
+      "bytes": 384817,
+      "sha256": "044227da8aba38cea7b3206c4651cbd266a3d6c5c4cd51d1afc7e68833ab502e"
+    },
+    {
+      "file": "after-local-nearby-1440.png",
+      "bytes": 736203,
+      "sha256": "017891a4099922a693f7d1322ae193ebc2bb590625f803d28d4b1d5ffca349b0"
+    },
+    {
+      "file": "after-local-nearby-390.png",
+      "bytes": 405933,
+      "sha256": "8f7e2f3a38575288673e097de2c55f62e103860e687433b2a13af634758c51bd"
+    },
+    {
+      "file": "after-local-profile-1440.png",
+      "bytes": 471431,
+      "sha256": "6aedcc31554ceed0cfe0f67f62b88056ec1261b1d29ebef544219a176a67f551"
+    },
+    {
+      "file": "after-local-profile-390.png",
+      "bytes": 207242,
+      "sha256": "d8f1a3003e96782d51209e60d797c6b04547eeb8295ae5aa5613d7d512112182"
+    },
+    {
+      "file": "after-local-profile-dialog-390.png",
+      "bytes": 240636,
+      "sha256": "900ccd581d9f8d660df8a47b4beeb1b023f06bc6e51e6887a36c8cbade293367"
+    },
+    {
+      "file": "before-local-advanced-390.png",
+      "bytes": 47556,
+      "sha256": "dd91c200256cbd6649ed7908a541942c786d0dc7234647bc84e4b2fd8c8c906d"
+    },
+    {
+      "file": "before-local-age-390.png",
+      "bytes": 250499,
+      "sha256": "5fb5b2f7842f3a4e89a9a6a25ee3d1cbf70d8e2d041b661ab916eaac45c41a4d"
+    },
+    {
+      "file": "before-local-connections-1440.png",
+      "bytes": 149763,
+      "sha256": "9da32c21179afecae80620a0e0a5a1ee12526d6451f66a0a3cf5d7ccd0300f16"
+    },
+    {
+      "file": "before-local-connections-390.png",
+      "bytes": 101917,
+      "sha256": "b1f2ea45afa4a01a65aea94782df72dedc7f3df77587722662d5d227581ee144"
+    },
+    {
+      "file": "before-local-encounters-1440.png",
+      "bytes": 267402,
+      "sha256": "73121cf107f062721447575c661a3f51b430df50b93c2c2d863aa087909d5be6"
+    },
+    {
+      "file": "before-local-encounters-390.png",
+      "bytes": 163557,
+      "sha256": "8e88a9c5a3ce9c5bf58a42a39e16a26ad4252ea162a37856d641a6ff03d7b4ed"
+    },
+    {
+      "file": "before-local-filters-390.png",
+      "bytes": 122596,
+      "sha256": "0ae0ca1de05fce267ba0d7c73abb33cbf55419a20e9ec56178a512739561b6f9"
+    },
+    {
+      "file": "before-local-likes-1440.png",
+      "bytes": 692498,
+      "sha256": "55411a48d8d32890acacf824c961892de8f36c21253196cdcb060533dc697a80"
+    },
+    {
+      "file": "before-local-likes-390.png",
+      "bytes": 372163,
+      "sha256": "485daa1521753c9e03c7d81d536a61a80e0e9b2ee65e726164de6bb9dc046bfd"
+    },
+    {
+      "file": "before-local-nearby-1440.png",
+      "bytes": 721499,
+      "sha256": "958cbd8499bc34c67cf908790bcd35eba150a43dba09c9a1b59f90e10aa4dc41"
+    },
+    {
+      "file": "before-local-nearby-390.png",
+      "bytes": 393337,
+      "sha256": "e4a81831c8799f187159145cf128c720c26d6ef5674fb5b88723d1d37fcd0315"
+    },
+    {
+      "file": "before-local-profile-1440.png",
+      "bytes": 466349,
+      "sha256": "25ee22f870ebb8403c6242451313522d0929dca3c4cb489810c87f001daaeae8"
+    },
+    {
+      "file": "before-local-profile-390.png",
+      "bytes": 205815,
+      "sha256": "2ca07f866fee043942d6d6ec847fe3b097062426c92f237b8f3bb490a1a6ccfd"
+    },
+    {
+      "file": "before-official-advanced-390.png",
+      "bytes": 57994,
+      "sha256": "5e68e8b702b6ea6e14c0e65d8c5520fda6289500eb3a66b5665bcbd88b4d7609"
+    },
+    {
+      "file": "before-official-age-390.png",
+      "bytes": 209164,
+      "sha256": "b90de7310e6bdff5aa1022d07363a29b1fc5f7b075ffedac3662e4eed16ad54b"
+    },
+    {
+      "file": "before-official-connections-1440.png",
+      "bytes": 200928,
+      "sha256": "b2956723ba1252b2a60dd992dde3c962f2653493c618193c20d510889e687292"
+    },
+    {
+      "file": "before-official-connections-390.png",
+      "bytes": 137208,
+      "sha256": "cdfbb20ebe0a5b0ee2dfe4fdeaf6c3619651466754e3fdc8d88911262f343e0c"
+    },
+    {
+      "file": "before-official-encounters-1440.png",
+      "bytes": 956196,
+      "sha256": "4d047d490033553d902610864584c37e37cc056df0179fd3b6110d8857cc9180"
+    },
+    {
+      "file": "before-official-encounters-390.png",
+      "bytes": 300735,
+      "sha256": "63ab414f050178d6e7804ef00a05fe9d7182e616a8140c70e21976e9818c80cc"
+    },
+    {
+      "file": "before-official-filters-390.png",
+      "bytes": 22440,
+      "sha256": "84325bbfc51f5291fa4c358b9a39b300f4985e55be96b16b8bb9aeb362a05a43"
+    },
+    {
+      "file": "before-official-initial-390.png",
+      "bytes": 199556,
+      "sha256": "7fae5a3e64da8999b68a234e7d2707dd01da1dd068bcd05291c2d3a5ceb6542b"
+    },
+    {
+      "file": "before-official-likes-1440.png",
+      "bytes": 436156,
+      "sha256": "73c48226133a193bcafaf4a22849ff133b619fa4985cb89c69e84403d427a7f6"
+    },
+    {
+      "file": "before-official-likes-390.png",
+      "bytes": 141511,
+      "sha256": "1f17d883a98f71d621651f45586bf556379f2f08b4cc415fb6e0d112ffc8e0bb"
+    },
+    {
+      "file": "before-official-nearby-1440.png",
+      "bytes": 17639,
+      "sha256": "7cfa388bce54450c725e386addcba5b229fefd73af3ddfa524957deba93fa972",
+      "coverage": "loading-state; excluded from settled-grid comparison"
+    },
+    {
+      "file": "before-official-nearby-390.png",
+      "bytes": 12264,
+      "sha256": "26bafbcb54f0986e5f8e2a1beaf6eeb598734d3aa7896a48277587c2565aceee",
+      "coverage": "loading-state; excluded from settled-grid comparison"
+    },
+    {
+      "file": "before-official-profile-1440.png",
+      "bytes": 87085,
+      "sha256": "db69bbcb8c7fb66152b95815dd5ba6dbdbd42b53f19cc905d5e9c07ae05fe037"
+    },
+    {
+      "file": "before-official-profile-390.png",
+      "bytes": 66973,
+      "sha256": "a39e5b8dcf9cb0866be5b069619ae33cb79bb7d9a0e5cc549702e57635f6c8e7"
+    },
+    {
+      "file": "local-state-390.png",
+      "bytes": 207391,
+      "sha256": "94c64331510b559ab2eabc44e0e65902a72fdd52c5d9e963249ac17103877e3c"
+    },
+    {
+      "file": "reference-official-nearby-390.png",
+      "bytes": 12279,
+      "sha256": "baf7ed1f5e306438973ae73ab77015e1542b0fce123e4655198ede089bbce326",
+      "coverage": "loading-state; excluded from settled-grid comparison"
+    }
+  ],
+  "layout_checks": [
+    {
+      "width": 390,
+      "height": 845,
+      "horizontalOverflow": false,
+      "nav": [
+        {
+          "label": "Por perto",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Encontros",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Curtidas",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Conversas",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Agente",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Perfil",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        }
+      ],
+      "title": "Badoo — Por perto"
+    },
+    {
+      "width": 1440,
+      "height": 1000,
+      "horizontalOverflow": false,
+      "nav": [
+        {
+          "label": "Por perto",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Encontros",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Curtidas",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Conversas",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Agente",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Perfil",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        }
+      ],
+      "title": "Badoo — Por perto"
+    },
+    {
+      "width": 390,
+      "height": 845,
+      "horizontalOverflow": false,
+      "nav": [
+        {
+          "label": "Por perto",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Encontros",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Curtidas",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Conversas",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Agente",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Perfil",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        }
+      ],
+      "title": "Badoo — Encontros"
+    },
+    {
+      "width": 1440,
+      "height": 1000,
+      "horizontalOverflow": false,
+      "nav": [
+        {
+          "label": "Por perto",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Encontros",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Curtidas",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Conversas",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Agente",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Perfil",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        }
+      ],
+      "title": "Badoo — Encontros"
+    },
+    {
+      "width": 390,
+      "height": 845,
+      "horizontalOverflow": false,
+      "nav": [
+        {
+          "label": "Por perto",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Encontros",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Curtidas",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Conversas",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Agente",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Perfil",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        }
+      ],
+      "title": "Badoo — Curtidas"
+    },
+    {
+      "width": 1440,
+      "height": 1000,
+      "horizontalOverflow": false,
+      "nav": [
+        {
+          "label": "Por perto",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Encontros",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Curtidas",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Conversas",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Agente",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Perfil",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        }
+      ],
+      "title": "Badoo — Curtidas"
+    },
+    {
+      "width": 390,
+      "height": 845,
+      "horizontalOverflow": false,
+      "nav": [
+        {
+          "label": "Por perto",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Encontros",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Curtidas",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Conversas",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Agente",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Perfil",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        }
+      ],
+      "title": "Badoo — Conversas"
+    },
+    {
+      "width": 1440,
+      "height": 1000,
+      "horizontalOverflow": false,
+      "nav": [
+        {
+          "label": "Por perto",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Encontros",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Curtidas",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Conversas",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Agente",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Perfil",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        }
+      ],
+      "title": "Badoo — Conversas"
+    },
+    {
+      "width": 390,
+      "height": 845,
+      "horizontalOverflow": false,
+      "nav": [
+        {
+          "label": "Por perto",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Encontros",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Curtidas",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Conversas",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Agente",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Perfil",
+          "rect": {
+            "width": 65,
+            "height": 73.08238220214844
+          }
+        }
+      ],
+      "title": "Badoo — Perfil"
+    },
+    {
+      "width": 1440,
+      "height": 1000,
+      "horizontalOverflow": false,
+      "nav": [
+        {
+          "label": "Por perto",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Encontros",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Curtidas",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Conversas",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Agente",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        },
+        {
+          "label": "Perfil",
+          "rect": {
+            "width": 106.36363220214844,
+            "height": 73.08238220214844
+          }
+        }
+      ],
+      "title": "Badoo — Perfil"
+    }
+  ],
+  "limitations": [
+    "Official nearby remained loading in its dedicated captures. Settled grid appearance was checked in the background of the age filter capture and against the prior collection.",
+    "Five native tabs compared with six local tabs to retain Agent.",
+    "Native purchases, profile editing and features without local API support were not replicated.",
+    "Authenticated PNG files remain local and ignored by Git."
+  ]
+}

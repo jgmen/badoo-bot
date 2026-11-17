@@ -85,3 +85,6 @@ frontend/dist/
 .env
 .env.*
 !.env.example
+
+# Vite dependency cache
+.vite/

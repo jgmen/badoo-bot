@@ -47,6 +47,8 @@ pydantic-core==2.50.4
     # via pydantic
 python-dotenv==1.2.4
     # via badoo-bot (pyproject.toml)
+redis==6.4.0
+    # via badoo-bot (pyproject.toml)
 requests==2.32.4
     # via badoo-bot (pyproject.toml)
 starlette==1.10.0

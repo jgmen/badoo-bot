@@ -4,6 +4,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field
 
+from ..badoo.search import active_filters, base_settings
 from ..errors import ApiError
 
 
@@ -96,10 +97,20 @@ class Vote(BaseModel):
     vote: Literal["like", "pass"]
 
 
+class LikesStatus(BaseModel):
+    day: str
+    used_today: int
+    remaining: int
+    limit: int
+    source: Literal["badoo", "learned", "estimated"]
+    reached: bool
+
+
 class VoteResult(BaseModel):
     result: Literal["accepted", "match", "quota_reached", "action_required", "message"]
     message: str | None = None
     can_chat: bool = False
+    likes: LikesStatus | None = None
 
 
 class Favourite(BaseModel):
@@ -132,12 +143,27 @@ class FilterOption(BaseModel):
     selected: bool = False
 
 
+FilterKind = Literal["single", "multi", "range"]
+# ExtendedSearchFilter.select_type observado no cliente oficial (sessão 6):
+# 1 = radio, 2 = checkbox, 3 = faixa (mínimo em options, máximo em
+# additional_options).
+FILTER_KIND_BY_SELECT_TYPE = {1: "single", 2: "multi", 3: "range"}
+
+
 class FilterGroup(BaseModel):
     id: str
     title: str
+    kind: FilterKind = "multi"
     multi: bool
     locked: bool = False
+    can_relax: bool = True
     options: list[FilterOption] = Field(default_factory=list)
+    # Só em filtros de faixa: as opções do limite máximo.
+    max_options: list[FilterOption] = Field(default_factory=list)
+
+    @property
+    def active(self) -> bool:
+        return any(o.selected for o in self.options + self.max_options)
 
 
 class SearchSettings(BaseModel):
@@ -147,11 +173,19 @@ class SearchSettings(BaseModel):
     age_start: int
     age_end: int
     age_min_range: int = 1
+    # Distância numérica (MinorFeature 39): raio em km e limites do slider.
+    distance_km: int | None = None
+    distance_min_km: int | None = None
+    distance_max_km: int | None = None
+    # Formulário legado (sem MinorFeature 39): valores fixos.
     distances: list[DistanceOption] = Field(default_factory=list)
     distance_value: str | None = None
     intentions: list[IntentionOption] = Field(default_factory=list)
     intention_id: int | None = None
     filters: list[FilterGroup] = Field(default_factory=list)
+    # Limite informado pelo servidor; None = a sessão não tem limite.
+    max_filters: int | None = None
+    active_filters: int = 0
     location_name: str | None = None
     location_id: int | None = None
 
@@ -172,13 +206,25 @@ class SetLocation(BaseModel):
     city_id: int = Field(ge=1, le=2147483647)
 
 
+class FilterChoice(BaseModel):
+    options: list[str] = Field(default_factory=list, max_length=100)
+    # Só em filtros de faixa: id do limite máximo.
+    max_options: list[str] = Field(default_factory=list, max_length=1)
+    can_relax: bool = True
+
+
 class SearchEdits(BaseModel):
     gender: GenderChoice | None = None
     age_start: int | None = Field(default=None, ge=18, le=120)
     age_end: int | None = Field(default=None, ge=18, le=120)
+    distance_km: int | None = Field(default=None, ge=1, le=1000)
     distance_value: str | None = Field(default=None, max_length=128)
     intention_id: int | None = Field(default=None, ge=0, le=2147483647)
-    filters: dict[str, list[str]] | None = None
+    # Lista completa dos filtros estendidos desejados (substitui a atual). Uma
+    # lista de ids vale como escolha simples. Ausente mantém os filtros ativos.
+    filters: dict[str, FilterChoice | list[str]] | None = Field(
+        default=None, max_length=50
+    )
 
 
 def gender_choice(values: list) -> GenderChoice:
@@ -214,26 +260,38 @@ def search_settings(raw: dict) -> SearchSettings:
         for item in form.get("tiw_ideas") or []
         if item.get("tiw_phrase_id") is not None
     ]
-    groups = []
-    for group in (raw.get("extended_settings") or {}).get("filters") or []:
-        options = [
+
+    def options_of(items) -> list[FilterOption]:
+        return [
             FilterOption(
                 id=str(option.get("id")),
                 label=str(option.get("display_text") or option.get("id")),
                 selected=bool(option.get("selected")),
             )
-            for option in group.get("options") or []
+            for option in items or []
             if option.get("id") is not None
         ]
+
+    groups = []
+    extended = raw.get("extended_settings") or {}
+    for group in extended.get("filters") or []:
+        kind = FILTER_KIND_BY_SELECT_TYPE.get(group.get("select_type"), "multi")
         groups.append(
             FilterGroup(
                 id=str(group.get("id")),
                 title=str(
                     group.get("title") or group.get("display_text") or group.get("id")
                 ),
-                multi=group.get("select_type") != 2,
+                kind=kind,
+                multi=kind == "multi",
                 locked=bool(group.get("is_locked")),
-                options=options,
+                can_relax=group.get("can_relax", True) is not False,
+                options=options_of(group.get("options")),
+                max_options=(
+                    options_of(group.get("additional_options"))
+                    if kind == "range"
+                    else []
+                ),
             )
         )
     age_min = int(age_slider.get("min_value") or 18)
@@ -245,12 +303,26 @@ def search_settings(raw: dict) -> SearchSettings:
         age_start=int(age.get("start") or age_min),
         age_end=int(age.get("end") or age_max),
         age_min_range=int(age_slider.get("min_range") or 1),
+        distance_km=int(distance["end"]) if distance.get("end") is not None else None,
+        distance_min_km=(
+            int(dist_slider["min_value"])
+            if not distances and dist_slider.get("min_value") is not None
+            else None
+        ),
+        distance_max_km=(
+            int(dist_slider["max_value"])
+            if not distances and dist_slider.get("max_value") is not None
+            else None
+        ),
         distances=distances,
-        distance_value=distance.get("fixed_end")
-        or (str(distance["end"]) if distance.get("end") is not None else None),
+        distance_value=distance.get("fixed_end"),
         intentions=intentions,
         intention_id=current.get("tiw_phrase_id"),
         filters=groups,
+        max_filters=(
+            int(extended["max_filters"]) if extended.get("max_filters") else None
+        ),
+        active_filters=sum(1 for group in groups if group.active),
         location_name=form.get("location_name"),
         location_id=current.get("location_id"),
     )
@@ -279,22 +351,16 @@ def location_results(locations: list[dict]) -> LocationResults:
     return LocationResults(items=items)
 
 
-def apply_search_edits(raw: dict, edits: SearchEdits) -> tuple[dict, dict | None]:
-    """Aplica as alterações sobre a estrutura crua do servidor (ida e volta).
+def apply_search_edits(raw: dict, edits: SearchEdits) -> tuple[dict, list[dict]]:
+    """Monta o save no formato do cliente oficial e valida antes de gravar.
 
-    Preserva os objetos originais e só mexe no que o operador mudou. Valida
-    contra o formulário para rejeitar valores fora do catálogo ou filtros
-    bloqueados, sem chegar a gravar.
+    Devolve ``settings`` (age, distance, gender, location_id e, se pedida, a
+    intenção) e a lista completa de filtros estendidos ativos. Sem ``filters``
+    nas alterações, reenvia os filtros que já estão ativos (o save substitui a
+    lista inteira no servidor).
     """
-    import copy
-
     view = search_settings(raw)
-    settings = copy.deepcopy(raw.get("current_settings") or {})
-    extended = (
-        copy.deepcopy(raw.get("extended_settings"))
-        if raw.get("extended_settings")
-        else None
-    )
+    settings = base_settings(raw)
 
     if edits.gender is not None:
         settings["gender"] = GENDER_BY_CHOICE[edits.gender]
@@ -306,17 +372,21 @@ def apply_search_edits(raw: dict, edits: SearchEdits) -> tuple[dict, dict | None
             or end - start < view.age_min_range
         ):
             raise ApiError("INVALID_PARAMETERS", "Faixa etária fora do permitido.", 422)
-        settings.setdefault("age", {})
-        settings["age"]["start"] = start
-        settings["age"]["end"] = end
+        settings["age"] = {"start": start, "end": end}
+    if edits.distance_km is not None:
+        if view.distance_min_km is None or view.distance_max_km is None:
+            raise ApiError(
+                "INVALID_PARAMETERS", "Este formulário não aceita distância em km.", 422
+            )
+        if not view.distance_min_km <= edits.distance_km <= view.distance_max_km:
+            raise ApiError("INVALID_PARAMETERS", "Distância fora do permitido.", 422)
+        settings["distance"] = {"start": 1, "end": edits.distance_km}
     if edits.distance_value is not None:
         if edits.distance_value not in {option.value for option in view.distances}:
             raise ApiError(
                 "INVALID_PARAMETERS", "Distância fora das opções disponíveis.", 422
             )
-        settings.setdefault("distance", {})
-        settings["distance"].pop("end", None)
-        settings["distance"]["fixed_end"] = edits.distance_value
+        settings["distance"] = {"fixed_end": edits.distance_value}
     if edits.intention_id is not None:
         if edits.intention_id and edits.intention_id not in {
             item.id for item in view.intentions
@@ -325,30 +395,68 @@ def apply_search_edits(raw: dict, edits: SearchEdits) -> tuple[dict, dict | None
                 "INVALID_PARAMETERS", "Intenção fora das opções disponíveis.", 422
             )
         settings["tiw_phrase_id"] = edits.intention_id
-    if edits.filters:
-        groups = {group.id: group for group in view.filters}
-        raw_groups = {
-            str(g.get("id")): g for g in (extended or {}).get("filters") or []
-        }
-        for filter_id, option_ids in edits.filters.items():
-            group = groups.get(filter_id)
-            if group is None or filter_id not in raw_groups:
-                raise ApiError("INVALID_PARAMETERS", "Filtro desconhecido.", 422)
-            if group.locked:
+
+    if edits.filters is None:
+        return settings, active_filters(raw)
+
+    groups = {group.id: group for group in view.filters}
+    filters = []
+    for filter_id, choice in edits.filters.items():
+        if isinstance(choice, list):
+            choice = FilterChoice(options=choice)
+        group = groups.get(filter_id)
+        if group is None:
+            raise ApiError("INVALID_PARAMETERS", "Filtro desconhecido.", 422)
+        chosen = list(dict.fromkeys(choice.options))
+        chosen_max = list(dict.fromkeys(choice.max_options))
+        if group.kind == "range":
+            # "-1" = sem mínimo / sem máximo.
+            if {*chosen, *chosen_max} <= {"-1"}:
+                continue
+            chosen = chosen or ["-1"]
+            chosen_max = chosen_max or ["-1"]
+            if (
+                len(chosen) != 1
+                or len(chosen_max) != 1
+                or chosen[0] not in {o.id for o in group.options}
+                or chosen_max[0] not in {o.id for o in group.max_options}
+            ):
+                raise ApiError("INVALID_PARAMETERS", "Faixa de filtro inválida.", 422)
+        else:
+            if not chosen:
+                continue
+            if chosen_max:
                 raise ApiError(
-                    "FILTER_LOCKED", f"O filtro “{group.title}” exige premium.", 422
+                    "INVALID_PARAMETERS", "Este filtro não é uma faixa.", 422
                 )
-            valid = {option.id for option in group.options}
-            chosen = set(option_ids)
-            if not chosen <= valid:
+            if not set(chosen) <= {o.id for o in group.options}:
                 raise ApiError("INVALID_PARAMETERS", "Opção de filtro inválida.", 422)
-            if not group.multi and len(chosen) > 1:
+            if group.kind == "single" and len(chosen) > 1:
                 raise ApiError(
                     "INVALID_PARAMETERS", "Este filtro aceita uma opção.", 422
                 )
-            for option in raw_groups[filter_id].get("options") or []:
-                option["selected"] = str(option.get("id")) in chosen
-    return settings, extended
+        if group.locked:
+            raise ApiError(
+                "FILTER_LOCKED", f"O filtro “{group.title}” exige premium.", 422
+            )
+        item = {
+            "id": filter_id,
+            "options": [{"id": option, "selected": True} for option in chosen],
+        }
+        if group.kind == "range":
+            item["additional_options"] = [
+                {"id": option, "selected": True} for option in chosen_max
+            ]
+        item["can_relax"] = choice.can_relax
+        filters.append(item)
+    if view.max_filters is not None and len(filters) > view.max_filters:
+        raise ApiError(
+            "TOO_MANY_FILTERS",
+            f"Escolha no máximo {view.max_filters} filtros avançados; o Badoo "
+            "descarta os demais sem avisar.",
+            422,
+        )
+    return settings, filters
 
 
 class MessagesPage(BaseModel):

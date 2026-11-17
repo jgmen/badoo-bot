@@ -129,3 +129,31 @@ Dúvidas específicas:
 
 ### 7. Ferramentas
 - O REA foi usado para descobrir alvos CDP (`list_browser_targets`). A captura de rede, o download dos bundles e a análise estática foram feitos com Playwright via CDP + scripts Python, porque o volume dos bundles (5,6 MB, 92 chunks) e a necessidade de cruzar com o protobuf tornaram o pipeline próprio mais direto. Pendente: rodar `analyze_web_bundle`/`analyze_javascript_application` do REA sobre os chunks para um grafo de chamadas formal.
+
+---
+
+## Sessão 6 (2026-11-17): filtros de busca no cliente oficial
+
+Autorizado pelo usuário na conversa ("entre no frontend oficial no badoo, teste a api de filtros"). Navegador: Chromium com o perfil `.config/badoo_bot/manual-chromium` + CDP em loopback; o cookie `session` do `.env` foi injetado no perfil e, depois do redirecionamento de login, o navegador passou a usar uma sessão própria (outro cookie `session`).
+
+### Ações executadas
+| ação | qtd | alvo | revertido? |
+|---|---:|---|---|
+| `SERVER_SAVE_SEARCH_SETTINGS` pela UI oficial (`languages=en`, `height 160–179`, "Clear All") | 4 | sessão do navegador | sim, filtros estendidos zerados no fim |
+| `SERVER_APP_STARTUP` variantes + `SERVER_GET_SEARCH_SETTINGS` (bisseção) | ~70 | sessão do `.env` | leitura |
+| `SERVER_SAVE_SEARCH_SETTINGS` pela API (idioma, distância 5 km, 4 filtros, persistência) | ~20 | sessões `.env` e navegador | sim: distância 12 km, nenhum filtro estendido, `gender/age/location` intactos |
+| `SERVER_GET_ENCOUNTERS` para medir aplicação | ~5 | fila | leitura, nenhum voto |
+
+### Fechado
+- [x] Filtros estendidos e raio funcionam na conta grátis; dependem de `MinorFeature` `39, 674, 675, 725` no startup (papel de cada uma medido).
+- [x] Formato do save do cliente oficial, incluindo faixa (`height`).
+- [x] Semântica de `select_type` (1 única, 2 múltipla, 3 faixa) e `can_relax` ("See other people if I run out").
+- [x] Limite de 3 filtros: é por sessão. Com `max_filters: 3` no GET, o servidor guarda os 3 primeiros do request e descarta o resto sem erro; sem `max_filters`, guarda e aplica 5+ (medido). A UI oficial bloqueia o 4º com paywall.
+
+### Ainda aberto
+- [ ] Por que os filtros estendidos da sessão do `.env` são zerados por um novo `SERVER_APP_STARTUP`, enquanto os da sessão do navegador sobrevivem (inclusive a startups feitos pelo nosso cliente). Hipóteses não testadas: o backend do projeto rodando na porta 8000 com a mesma sessão; diferença na forma como cada sessão foi criada. Isolar exige parar esse processo.
+- [x] Qual filtro o servidor descarta: os que vêm depois do 3º na ordem do request.
+- [ ] Por que a sessão do `.env` não recebe `max_filters` e a do navegador recebe (não são as `supported_minor_features`).
+- [ ] Aplicação à fila dos filtros que antes vinham travados (`height`, `smoking`, `children`, `drinking`) medida só pelo cliente oficial aceitar o save; a proporção na fila foi medida apenas para `languages`.
+- [ ] Filtros estendidos aplicados também na folder 10 (Por perto): não medido.
+- [ ] Efeito exato de `can_relax: false`.

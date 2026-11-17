@@ -11,7 +11,7 @@ Os scripts que acessam a conta usam uma sessão autenticada configurada no servi
 ## Interface React
 
 A recriação local da interface do Badoo está em [`frontend/`](frontend/README.md).
-Ela inicia com dados fictícios e interações salvas no navegador. “Conectar conta” abre o modo conectado pelo backend: perfil próprio, conexões com chat (leitura e envio), pessoas por perto, encontros com curtir/passar, quem curtiu você e favoritos. Nesse modo, a chave da nossa API fica em memória e os dados da conta não são gravados no armazenamento do navegador. Veja a [análise do projeto](frontend/ANALYSIS.md).
+Ela inicia com dados fictícios e interações salvas no navegador. “Conectar conta” abre o modo conectado pelo backend: perfil próprio, conexões com chat (leitura e envio), pessoas por perto, encontros com curtir/passar, quem curtiu você e favoritos. Nesse modo, a chave da nossa API não é gravada no navegador: com "Lembrar neste navegador" (padrão), o backend troca a chave por um cookie de sessão HttpOnly de 30 dias, que o JavaScript não lê. "Desconectar" apaga o cookie, e trocar `APP_ACCESS_TOKEN` invalida todos os cookies. Os dados da conta não são gravados no armazenamento do navegador. Veja a [análise do projeto](frontend/ANALYSIS.md).
 
 ```bash
 npm --prefix frontend ci

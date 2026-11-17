@@ -1,4 +1,5 @@
 import asyncio
+import os
 import json
 import time
 
@@ -7,7 +8,8 @@ import httpx
 from ..config import Settings
 from ..errors import ApiError
 from .protocol import find_payload, response_bodies, serialize
-from .compatibility import SUPPORTED_FEATURES
+from .compatibility import SUPPORTED_FEATURES, SUPPORTED_MINOR_FEATURES
+from .search import active_filters, base_settings, normalized
 
 PROFILE_PROJECTION = [200, 210, 93, 290, 340, 331, 420, 492, 494, 540]
 # Folder 10 preenche de fato: nome, idade, cidade, distância (texto), interesses,
@@ -51,6 +53,10 @@ LIKED_YOU_PROJECTION = [
     730,
 ]
 ENCOUNTERS_PROJECTION = PROFILE_PROJECTION + [230, 370, 490, 550, 560, 580, 610, 660]
+# Watcher: só o necessário para decidir se a conversa mudou (enums.md).
+# 200 name, 250 is_deleted, 280 is_unread, 640 unread_messages_count,
+# 700 display_message, 830 sort_timestamp.
+WATCH_PROJECTION = [200, 250, 280, 640, 700, 830]
 FULL_PROFILE_PROJECTION = PROFILE_PROJECTION + [
     91,
     230,
@@ -245,6 +251,7 @@ class BadooClient:
                     "app_product_type": 100,
                     "build_configuration": 2,
                     "supported_features": list(SUPPORTED_FEATURES),
+                    "supported_minor_features": list(SUPPORTED_MINOR_FEATURES),
                     "user_field_filter_client_login_success": {
                         "projection": PROFILE_PROJECTION
                     },
@@ -256,6 +263,7 @@ class BadooClient:
                 )
                 if isinstance(user, dict) and user.get("user_id"):
                     self.user_id = str(user["user_id"])
+                    await self.reapply_filters()
                     return self.user_id
             raise ApiError(
                 "UPSTREAM_PROTOCOL_ERROR",
@@ -367,6 +375,38 @@ class BadooClient:
             for user in section.get("users") or []
         ]
         self.remember(users, chat=folder in (49, 56))
+        return result
+
+    async def connection_updates(
+        self, sync_token: str | None = None, limit: int = 36
+    ) -> dict:
+        """Folder 56: carga inicial (direction 1) ou novidades desde o sync_token.
+
+        Com token, o servidor devolve só as conversas que mudaram, um sync_token
+        novo e delay_sec (10 observado). Veja SERVER_GET_USER_LIST.md.
+        """
+        await self.own_id()
+        payload = {
+            "folder_id": 56,
+            "source": 127,
+            "preferred_count": limit,
+            "direction": 2 if sync_token else 1,
+            "user_field_filter": {"projection": WATCH_PROJECTION},
+        }
+        if sync_token:
+            payload["sync_token"] = sync_token
+            payload["include_transient"] = False
+        result = find_payload(
+            await self.call("SERVER_GET_USER_LIST", payload), "client_user_list"
+        )
+        self.remember(
+            [
+                user
+                for section in result.get("section") or []
+                for user in section.get("users") or []
+            ],
+            chat=True,
+        )
         return result
 
     async def profile(self, person_id: str) -> dict:
@@ -529,21 +569,74 @@ class BadooClient:
             "client_search_settings",
         )
 
-    async def save_search_settings(self, settings: dict, extended: dict | None) -> dict:
-        """Salva os filtros de busca (afeta a conta; reversível).
+    async def save_search_settings(self, settings: dict, filters: list[dict]) -> dict:
+        """Salva as SearchSettings no formato do cliente oficial.
 
-        Recebe o `SearchSettingsValues` completo e o `ExtendedSearchSettings` já
-        com as alterações, no formato de ida e volta validado ao vivo em
-        2026-11-13 (selecionar opção estendida pelo flag `selected`).
+        ``filters`` é a lista completa de filtros estendidos ativos: substitui a
+        anterior no servidor. Afeta a conta (reversível). Em caso de sucesso,
+        guarda a lista para reaplicar depois de um novo startup.
         """
         await self.own_id()
-        payload = {"context_type": 1, "settings": settings}
-        if extended is not None:
-            payload["extended_settings"] = extended
+        result = await self._save_search_settings(settings, filters)
+        self.store_filters(filters)
+        return result
+
+    async def _save_search_settings(self, settings: dict, filters: list[dict]) -> dict:
         return find_payload(
-            await self.call("SERVER_SAVE_SEARCH_SETTINGS", payload),
+            await self.call(
+                "SERVER_SAVE_SEARCH_SETTINGS",
+                {
+                    "context_type": 1,
+                    "settings": settings,
+                    "extended_settings": {"filters": filters},
+                },
+            ),
             "client_search_settings",
         )
+
+    def stored_filters(self) -> list[dict] | None:
+        path = self.settings.filters_path
+        if not path or not os.path.isfile(path):
+            return None
+        try:
+            with open(path, encoding="utf-8") as handle:
+                data = json.load(handle)
+        except (OSError, ValueError):
+            return None
+        filters = data.get("filters") if isinstance(data, dict) else None
+        return filters if isinstance(filters, list) else None
+
+    def store_filters(self, filters: list[dict]):
+        path = self.settings.filters_path
+        if not path:
+            return
+        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+        temporary = f"{path}.tmp"
+        descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            json.dump({"filters": filters}, handle, ensure_ascii=False)
+        os.replace(temporary, path)
+
+    async def reapply_filters(self):
+        """Depois do startup, restaura os filtros estendidos escolhidos.
+
+        Observado em 2026-11-17: um novo SERVER_APP_STARTUP pode zerar os filtros
+        estendidos da sessão. Chamado com identity_lock já adquirido, por isso
+        usa ``call`` direto. Falhas comuns não impedem a identificação.
+        """
+        wanted = self.stored_filters()
+        if not wanted:
+            return
+        try:
+            raw = find_payload(
+                await self.call("SERVER_GET_SEARCH_SETTINGS", {"context_type": 1}),
+                "client_search_settings",
+            )
+            if normalized(active_filters(raw)) != normalized(wanted):
+                await self._save_search_settings(base_settings(raw), wanted)
+        except ApiError as error:
+            if self.paused is error:
+                raise
 
     async def search_locations(self, query: str, limit: int) -> list[dict]:
         await self.own_id()

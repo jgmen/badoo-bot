@@ -17,6 +17,10 @@ Request igual ao exemplo abaixo (`first_photo_id` = id da 1ª foto do álbum 2).
 | onde está no JS | `8651.*.js`, model `Encounters` (`setRequestMessageType:80`, `setResponseMessageType:132`), função `_constructVoteEntity`; UI em `4000.*.js` (`handleVoteYes`/`handleVoteNo`) e `connections.*.js` (`voteType:e?2:3`) |
 | efeito colateral | **Afeta terceiros**: a pessoa recebe a curtida e pode virar match. Consome cota de votos. |
 
+## Voto confirmado no servidor (2026-11-14, observado)
+
+Like num perfil da fila: `SERVER_GET_USER` com projeção `[550, 560]` deu `my_vote:1` antes e **`my_vote:2` depois** (`their_vote:1` nos dois). Um perfil de controle, sem voto, continuou `my_vote:1`. O voto pela API fica registrado na conta. Ao todo, 3 likes dados nesta verificação (2 por script e 1 pelo frontend), todos com `vote_response_type:1`.
+
 ## Match, crush e cota (sessão 4, análise do JS: `encounters.*.js`, `8651.*.js`, `1087.*.js`)
 
 | `vote_response_type` | significado | o que o front faz |

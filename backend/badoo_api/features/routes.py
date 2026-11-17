@@ -14,6 +14,7 @@ from .models import (
     SendMessage,
     Vote,
     VoteResult,
+    LikesStatus,
     chat_message,
     vote_result,
     ErrorResponse,
@@ -146,6 +147,9 @@ async def nearby(
 async def encounters(request: Request, limit: Limit = 10, cursor: Cursor = None):
     """Busca perfis da fila. Paginar a visualização não envia votos, curtidas ou crushes."""
     raw = await request.app.state.badoo.encounters(limit, cursor)
+    await request.app.state.likes.server_quota(
+        (raw.get("quota") or {}).get("yes_votes_quota")
+    )
     items = [
         person(result["user"])
         for result in raw.get("results", [])
@@ -155,7 +159,7 @@ async def encounters(request: Request, limit: Limit = 10, cursor: Cursor = None)
         items=items,
         next_cursor=items[-1].id if items else None,
         has_more=bool(items),
-        likes_remaining=(raw.get("quota") or {}).get("yes_votes_quota"),
+        likes_remaining=(await request.app.state.likes.status())["remaining"],
     )
 
 
@@ -240,10 +244,35 @@ async def mark_read(request: Request, body: MarkRead):
     summary="Curtir ou passar um perfil da fila",
 )
 async def vote(request: Request, body: Vote):
-    """SERVER_ENCOUNTERS_VOTE. Curtir notifica a pessoa, consome cota e pode gerar match."""
-    return vote_result(
-        await request.app.state.badoo.vote(body.person_id, body.vote == "like")
-    )
+    """SERVER_ENCOUNTERS_VOTE. Curtir notifica a pessoa, consome cota e pode gerar match.
+
+    A resposta inclui o contador de likes do dia (veja GET /likes-quota).
+    """
+    raw = await request.app.state.badoo.vote(body.person_id, body.vote == "like")
+    result = vote_result(raw)
+    likes = request.app.state.likes
+    if body.vote == "like":
+        if result.result in ("accepted", "match"):
+            await likes.record_like()
+        elif result.result == "quota_reached":
+            await likes.mark_reached()
+    await likes.server_quota((raw.get("quota") or {}).get("yes_votes_quota"))
+    result.likes = LikesStatus(**await likes.status())
+    return result
+
+
+@router.get(
+    "/likes-quota",
+    response_model=LikesStatus,
+    tags=["Descoberta"],
+    summary="Likes do dia: usados e restantes",
+)
+async def likes_quota(request: Request):
+    """Não acessa o Badoo. O Badoo deixou de informar a cota nos encontros, então
+    o contador soma os likes aceitos por esta API e aprende o limite quando o
+    Badoo avisa que a cota acabou (até lá, estima 50). `source` diz a origem.
+    """
+    return await request.app.state.likes.status()
 
 
 @router.post(
@@ -267,8 +296,8 @@ async def favourite(request: Request, body: Favourite):
 async def read_search_settings(request: Request):
     """SERVER_GET_SEARCH_SETTINGS (context 1). Filtros do feed de Encontros.
 
-    Leitura. O formulário (opções de distância, intenção e filtros estendidos,
-    inclusive os bloqueados por premium) vem do próprio servidor.
+    Leitura. O formulário (distância em km, intenção, filtros avançados com tipo
+    e opções, e o limite de filtros ativos) vem do próprio servidor.
     """
     return search_settings(await request.app.state.badoo.get_search_settings())
 
@@ -280,13 +309,16 @@ async def read_search_settings(request: Request):
     summary="Salvar os filtros de busca da conta",
 )
 async def update_search_settings(request: Request, body: SearchEdits):
-    """SERVER_SAVE_SEARCH_SETTINGS. Grava nos filtros da conta (reversível) e muda
-    o feed de Encontros. Relê o estado atual, aplica só as alterações enviadas e
-    salva. Filtros bloqueados por premium são recusados antes de gravar."""
+    """SERVER_SAVE_SEARCH_SETTINGS no formato do cliente oficial (reversível).
+
+    Gênero, idade, distância (km) e localização são da conta e valem para
+    Encontros e Por perto. ``filters`` é a lista completa de filtros avançados
+    (até ``max_filters``, 3 na conta grátis): substitui a atual; ausente, mantém
+    os ativos. A validação acontece antes de gravar."""
     client = request.app.state.badoo
     current = await client.get_search_settings()
-    settings, extended = apply_search_edits(current, body)
-    return search_settings(await client.save_search_settings(settings, extended))
+    settings, filters = apply_search_edits(current, body)
+    return search_settings(await client.save_search_settings(settings, filters))
 
 
 @router.get(

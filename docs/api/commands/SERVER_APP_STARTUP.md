@@ -34,6 +34,10 @@ A resposta vem sempre embrulhada em `CLIENT_RESPONSE` (6004), com vários `body[
 
 `supported_minor_features`, `supported_features` e `supported_promo_blocks` declaram ao servidor o que este cliente sabe renderizar. **Inferido:** se esses valores mudarem, o servidor muda o que devolve.
 
+**Confirmado (sessão 6, 2026-11-17):** `supported_minor_features` muda o que outros comandos devolvem na mesma sessão. Com `MinorFeature` `39, 674, 675, 725` o `SERVER_GET_SEARCH_SETTINGS` passa a devolver o formulário do cliente oficial (14 filtros, nenhum travado, distância numérica em km); o papel de cada flag está em `SERVER_SAVE_SEARCH_SETTINGS.md`. Sem essas flags o servidor devolve o formulário legado (7 filtros, 4 travados, distância em valores fixos) e os filtros estendidos salvos **não são aplicados**. O cliente web oficial (`app_version 6.2928.0`) envia 235 flags; o `supported_features` dele é idêntico ao do projeto, e a versão do app não altera o resultado. Detalhes em [`SERVER_SAVE_SEARCH_SETTINGS.md`](SERVER_SAVE_SEARCH_SETTINGS.md#sessão-6-2026-11-17-filtros-avançados-funcionam-na-conta-grátis--observado-no-cliente-oficial).
+
+Também observado: um startup **sem o campo `user_agent`** no corpo é respondido com envelope 124 (`CLIENT_SESSION_FAILED`). O cliente oficial captura também envia `open_udid`, `device_info`, `start_source`, `is_cold_start`, `supported_screens`, `supported_promo_blocks` e outros; nenhum deles foi necessário para os filtros.
+
 ## Exemplo de request (anonimizado)
 
 Variante 1:

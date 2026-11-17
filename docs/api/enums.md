@@ -322,6 +322,31 @@ Os textos de UI (`m.Ay.get(N)`) são lexemas baixados do servidor, por isso os n
 
 `25` (**obs**, em `/encounters` e `/credits`). `14` com `reference.context:130` (**js**, model `resources`).
 
+### `MinorFeature` (`supported_minor_features` no `SERVER_APP_STARTUP`)
+
+O bundle não traz os nomes. Valores com efeito medido (sessão 6, 2026-11-17, bisseção sobre as 235 flags do cliente web oficial):
+
+| valor | efeito observado |
+|---:|---|
+| 39 | `SERVER_GET_SEARCH_SETTINGS` devolve distância numérica (`distance.end` em km, slider 2–161) em vez de valores fixos |
+| 674 | adiciona os filtros estendidos `verified` e `user_intention` |
+| 675 | adiciona `personality`, `zodiac`, `pet`, `education_level_array`, `belief` |
+| 725 | remove o `is_locked` de todos os filtros estendidos |
+
+As quatro juntas reproduzem o formulário do cliente web oficial. Tabela completa em [`commands/SERVER_SAVE_SEARCH_SETTINGS.md`](commands/SERVER_SAVE_SEARCH_SETTINGS.md).
+
+Obs.: `674` também é o `message_type` de `CLIENT_LIVESTREAM_RECORD_TIMELINE`, mas são enums diferentes.
+
+### `SelectType` (`ExtendedSearchFilter.select_type`)
+
+| valor | UI do cliente oficial | obs |
+|---:|---|---|
+| 1 | radio (escolha única) | `languages`, `smoking`, `children`, `relationship`, `verified` |
+| 2 | checkbox (múltipla) | `pet`, `sexuality`, `zodiac`, `belief`, `drinking`… |
+| 3 | faixa: select "Minimum" (`options`) + select "Maximum" (`additional_options`) | `height` |
+
+Correção: a sessão 5 havia registrado `2` como escolha única. Está invertido.
+
 ### `SearchType` (`context_type`)
 
 `1` = encontros (**obs** em `SERVER_GET_SEARCH_SETTINGS`; **js** no salvamento).

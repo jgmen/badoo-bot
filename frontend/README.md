@@ -1,53 +1,34 @@
 # Badoo em React
 
-Recriação local da interface web observada no Badoo em 13/11/2026, em português, com React, TypeScript e Vite. Mantém o painel branco de até 640 px, o fundo lilás e a navegação inferior da versão autenticada consultada.
+Interface local em React, TypeScript e Vite, baseada na pesquisa visual de 17/11/2026. Abre diretamente no formulário de conexão; uma sessão lembrada válida entra automaticamente. Desconectar retorna ao formulário. Não há modo de demonstração ou perfis fictícios no aplicativo.
 
-```bash
-cd frontend
+```sh
 npm ci
 npm run dev
 ```
 
-Abra http://127.0.0.1:5173. As dependências já estão instaladas neste ambiente.
+Abra http://127.0.0.1:5173. Com o backend configurado e executando (`make api` na raiz), informe a chave `APP_ACCESS_TOKEN`. O cookie Badoo fica apenas no servidor. A opção de lembrar o navegador usa uma sessão HttpOnly; a chave não é gravada no armazenamento do navegador.
 
 ## Funcionalidades
 
-- **Encontros:** perfil com foto, apresentação, interesses e localização; curtir, passar, enviar crush e desfazer a última ação.
-- **Por perto:** grade de perfis; filtros por idade, distância, presença online e verificação.
-- **Curtidas:** prévia de quem gostou de você e lista dos perfis que você curtiu.
-- **Conversas:** novas conexões, busca, filtros, envio e persistência de mensagens locais.
-- **Perfil:** resumo horizontal, abas Planos/Segurança e carrossel Extra/Premium; edição de nome, idade, cidade, apresentação e intenção; configurações locais e restauração da demonstração.
-- **Modais:** visualização de perfil, enquadramentos da foto, filtros, Premium ilustrativo e match simulado; fechamento por Escape e navegação de foco por teclado.
+Encontros com curtir, passar e navegar sem votar; pessoas por perto; curtidas; conversas com envio; perfil e galeria; favoritos; filtros de busca; cota de curtidas; cache de navegação; aba Agente com rascunhos, revisão, modelos, prompts e pessoas analisadas.
 
-No modo de demonstração, todos os nomes, dados e diálogos são fictícios. As fotos são imagens públicas de banco de imagens, sem relação com usuários do Badoo. Os matches de Ana e Isabela são roteiros de demonstração. As preferências e as conversas fictícias ficam no `localStorage` deste navegador.
+As ações são enviadas à conta conectada. Os cards exibem os dados retornados pelo servidor, sem preenchimento com personagens fictícios. Tipografia e ícones são servidos localmente. Consulte a [revisão visual](VISUAL_REVIEW.md).
 
-## Conta conectada
-
-“Conectar conta” abre a integração com o [backend FastAPI](../backend/README.md). Com `make api` em execução e a sessão configurada no servidor, informe apenas a chave da nossa API para consultar perfil próprio, conexões, pessoas por perto e encontros. A chave e os dados reais ficam em memória; desconectar limpa esse estado. Falhas são exibidas sem retornar silenciosamente à demonstração.
-
-O modo conectado reutiliza a estrutura visual e os componentes da réplica. Os cartões mostram somente dados fornecidos pelo servidor; informações ausentes não são preenchidas com dados fictícios. A seleção de cartões não faz novas consultas de perfis nem abre chats. Mensagens, votos, edição e compras reais não estão disponíveis nesta etapa.
-
-Vite encaminha `/api` para `http://127.0.0.1:8000`. Para servir o frontend compilado pelo próprio backend, use `make serve` na raiz.
+Vite encaminha `/api` para `http://127.0.0.1:8000`. Para gerar e servir pelo backend, use `make serve` na raiz.
 
 ## Validação
 
-```bash
+```sh
 npm run build
-# Com npm run dev executando em outro terminal, a partir da raiz do repositório:
-python3 frontend/tests/smoke.py
-# Integração completa com backend HTTP e respostas fictícias:
-make test-connected
+npm run test:cache
+# Na raiz, com dependências Python instaladas:
+.venv/bin/python frontend/tests/connected_smoke.py
+.venv/bin/python frontend/tests/review_smoke.py
 ```
 
-O smoke test usa o Playwright das dependências Python do projeto. Se necessário, execute `pip install -r requirements-dev.txt` e `python -m playwright install chromium`. `BADOO_DEMO_URL` permite testar outra URL local. Ele cobre match, persistência de mensagens, filtros sem resultados, visualização de perfis, edição, configurações, restauração, desfazer, navegação e ausência de requisições externas ou erros de execução. Verifica também larguras de 320, 390, 768 e 1440 px.
+O teste conectado inicia seu próprio servidor com transporte fictício: valida autenticação, sessão lembrada, logout, cache, fotos, chat, filtros, paginação e votação, sem acessar o Badoo. Também executa o smoke de entrada direta, chave inválida, indisponibilidade da API e larguras de 320 a 1440 px. Para executar apenas o smoke, inicie o frontend e use `.venv/bin/python frontend/tests/smoke.py`; `BADOO_APP_URL` permite escolher outra URL local.
 
-Para gerar e servir a versão de produção:
+As imagens de banco de imagens em `public/images/` permanecem como recursos dos testes, sem uma versão demonstrativa do app. A procedência dos assets está em [ASSETS.md](ASSETS.md). [ANALYSIS.md](ANALYSIS.md) contém o histórico da réplica inicial.
 
-```bash
-npm run build
-npm run preview
-```
-
-As rotas usam a History API. Em uma hospedagem estática, configure o fallback das rotas para `index.html`.
-
-A análise da estrutura existente, as observações visuais e os limites da reprodução estão em [ANALYSIS.md](ANALYSIS.md). A origem das imagens está em [ASSETS.md](ASSETS.md).
+A [auditoria com Playwright](../docs/frontend/auditoria-playwright.md) registra a comparação autenticada com o original e os bugs corrigidos em foco, modais e seções do Agente.

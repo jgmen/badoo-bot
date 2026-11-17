@@ -1,0 +1,3286 @@
+{
+  "route": "/pt/encounters",
+  "viewport": {
+    "width": 1440,
+    "height": 1000,
+    "dpr": 0.9999999859116286
+  },
+  "elements": [
+    {
+      "tag": "BODY",
+      "qa": null,
+      "class": "application-badoo desktop has-tabbar has-tabbar-banner",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 999.9999389648438
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgb(233, 216, 255)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "1440px",
+        "height": "1000px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "screen",
+      "class": "csms-screen",
+      "rect": {
+        "x": 400,
+        "y": 0,
+        "width": 640,
+        "height": 999.9999389648438
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "640px",
+        "height": "1000px",
+        "max-width": "none",
+        "position": "absolute"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "screen-header",
+      "class": "csms-screen__block csms-screen__block--align-top",
+      "rect": {
+        "x": 400,
+        "y": 0,
+        "width": 640,
+        "height": 50
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "640px",
+        "height": "50px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "NAV",
+      "qa": "navbar",
+      "class": "csms-navigation-bar",
+      "rect": {
+        "x": 400,
+        "y": 0,
+        "width": 640,
+        "height": 50
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgb(255, 255, 255)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px 8px",
+        "gap": "normal",
+        "width": "640px",
+        "height": "50px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "H1",
+      "qa": "navbar-title",
+      "class": "csms-navigation-bar__title csms-navigation-bar__title--primary",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": 10.497159004211426,
+        "width": 568.0113525390625,
+        "height": 29.005680084228516
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "34px",
+        "font-weight": "700",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "568.011px",
+        "height": "29.0057px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "csms-navbar-title-text",
+      "class": "csms-navigation-bar__title-text",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": 10.497159004211426,
+        "width": 568.0113525390625,
+        "height": 29.005680084228516
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "24px",
+        "font-weight": "600",
+        "line-height": "29px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "568.011px",
+        "height": "29.0057px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "navbar-slot-secondary",
+      "class": "csms-navigation-bar__slot csms-navigation-bar__slot--secondary",
+      "rect": {
+        "x": 992.0028076171875,
+        "y": 5,
+        "width": 40,
+        "height": 40
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "40px",
+        "height": "40px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": "navbar-icon",
+      "class": "csms-navigation-bar__icon",
+      "rect": {
+        "x": 992.0028076171875,
+        "y": 5,
+        "width": 40,
+        "height": 40
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "8px",
+        "gap": "normal",
+        "width": "40px",
+        "height": "40px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-stretch csms-icon--is-flipped",
+      "rect": {
+        "x": 999.9999389648438,
+        "y": 12.997159004211426,
+        "width": 24.005680084228516,
+        "height": 24.005680084228516
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "24.0057px",
+        "height": "24.0057px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "second-card",
+      "class": "encounters-card",
+      "rect": {
+        "x": 437.2742004394531,
+        "y": 71.6827392578125,
+        "width": 565.437255859375,
+        "height": 784.7080688476562
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "16px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "826.008px",
+        "max-width": "608px",
+        "position": "absolute"
+      }
+    },
+    {
+      "tag": "LI",
+      "qa": "verification-status-full",
+      "class": "profile-card-info__status-list-item",
+      "rect": {
+        "x": 459.5862731933594,
+        "y": 99.22463989257812,
+        "width": 14.874711036682129,
+        "height": 15.194597244262695
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "15.9943px",
+        "height": "15.9943px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-sm",
+      "rect": {
+        "x": 459.5862731933594,
+        "y": 99.22463989257812,
+        "width": 14.874711036682129,
+        "height": 15.194597244262695
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "15.9943px",
+        "height": "15.9943px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "profile-info__name",
+      "class": "profile-card-info__name",
+      "rect": {
+        "x": 478.173095703125,
+        "y": 94.94693756103516,
+        "width": 79.19527435302734,
+        "height": 23.75
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "85.1562px",
+        "height": "25px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "profile-info__name",
+      "class": null,
+      "rect": {
+        "x": 478.173095703125,
+        "y": 94.08330535888672,
+        "width": 48.99674606323242,
+        "height": 24.181808471679688
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "21px",
+        "font-weight": "600",
+        "line-height": "25px",
+        "color": "rgb(255, 255, 255)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(255, 255, 255)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "auto",
+        "height": "auto",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "profile-info__age",
+      "class": null,
+      "rect": {
+        "x": 537.2888793945312,
+        "y": 94.08330535888672,
+        "width": 20.079566955566406,
+        "height": 24.181808471679688
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "21px",
+        "font-weight": "600",
+        "line-height": "25px",
+        "color": "rgb(255, 255, 255)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(255, 255, 255)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "auto",
+        "height": "auto",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": "badge",
+      "class": "csms-badge csms-badge--size-small csms-badge--styling-default",
+      "rect": {
+        "x": 459.5862731933594,
+        "y": 122.96114349365234,
+        "width": 134.48008728027344,
+        "height": 35.13920211791992
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgb(246, 246, 246)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "1000px",
+        "box-shadow": "none",
+        "padding": "8px 16px",
+        "gap": "normal",
+        "width": "144.602px",
+        "height": "36.9886px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-stretch",
+      "rect": {
+        "x": 474.46099853515625,
+        "y": 132.93344116210938,
+        "width": 14.874711036682129,
+        "height": 15.194604873657227
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "15.9943px",
+        "height": "15.9943px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": "",
+      "class": "profile-card-menu__toggle",
+      "rect": {
+        "x": 958.0874633789062,
+        "y": 94.47463989257812,
+        "width": 22.31201171875,
+        "height": 22.791900634765625
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(255, 255, 255)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(255, 255, 255)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "23.9915px",
+        "height": "23.9915px",
+        "max-width": "100%",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-stretch",
+      "rect": {
+        "x": 958.0874633789062,
+        "y": 94.47463989257812,
+        "width": 22.31201171875,
+        "height": 22.791900634765625
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(255, 255, 255)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(255, 255, 255)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "23.9915px",
+        "height": "23.9915px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "user-section-photo",
+      "class": "user-section user-section--photo",
+      "rect": {
+        "x": 437.2742004394531,
+        "y": 71.6827392578125,
+        "width": 565.437255859375,
+        "height": 699.194580078125
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "735.994px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "IMG",
+      "qa": "multimedia-image",
+      "class": "multimedia-image__image multimedia-image--fit-cover",
+      "rect": {
+        "x": 437.2742004394531,
+        "y": 71.6827392578125,
+        "width": 565.437255859375,
+        "height": 699.194580078125
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "735.994px",
+        "max-width": "none",
+        "position": "absolute"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "profile-action-list",
+      "class": "profile-action-list",
+      "rect": {
+        "x": 459.5862731933594,
+        "y": 772.8070068359375,
+        "width": 520.8131713867188,
+        "height": 60.791900634765625
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "560.014px",
+        "height": "63.9915px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": "profile-card-action-vote-no",
+      "class": "profile-action",
+      "rect": {
+        "x": 608.4127197265625,
+        "y": 772.8070068359375,
+        "width": 59.51205062866211,
+        "height": 60.791900634765625
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "32px",
+        "box-shadow": "rgba(0, 0, 0, 0.1) 0px 5px 10px 0px",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "63.9915px",
+        "height": "63.9915px",
+        "max-width": "100%",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-stretch",
+      "rect": {
+        "x": 608.4127197265625,
+        "y": 772.8070068359375,
+        "width": 59.51205062866211,
+        "height": 60.791900634765625
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "63.9915px",
+        "height": "63.9915px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": "profile-card-action-crush",
+      "class": "profile-action",
+      "rect": {
+        "x": 690.2368774414062,
+        "y": 772.8070068359375,
+        "width": 59.51210403442383,
+        "height": 60.791900634765625
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "32px",
+        "box-shadow": "rgba(0, 0, 0, 0.1) 0px 5px 10px 0px",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "63.9915px",
+        "height": "63.9915px",
+        "max-width": "100%",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-stretch",
+      "rect": {
+        "x": 690.2368774414062,
+        "y": 772.8070068359375,
+        "width": 59.51210403442383,
+        "height": 60.791900634765625
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "63.9915px",
+        "height": "63.9915px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": "profile-card-action-vote-yes",
+      "class": "profile-action",
+      "rect": {
+        "x": 772.0609741210938,
+        "y": 772.8070068359375,
+        "width": 59.51210403442383,
+        "height": 60.791900634765625
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "32px",
+        "box-shadow": "rgba(0, 0, 0, 0.1) 0px 5px 10px 0px",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "63.9915px",
+        "height": "63.9915px",
+        "max-width": "100%",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-stretch",
+      "rect": {
+        "x": 772.0609741210938,
+        "y": 772.8070068359375,
+        "width": 59.51210403442383,
+        "height": 60.791900634765625
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "63.9915px",
+        "height": "63.9915px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "first-card",
+      "class": "encounters-card",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": 50,
+        "width": 607.9971313476562,
+        "height": 826.0084838867188
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "16px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "826.008px",
+        "max-width": "608px",
+        "position": "absolute"
+      }
+    },
+    {
+      "tag": "H2",
+      "qa": null,
+      "class": "csms-a11y-visually-hidden",
+      "rect": {
+        "x": 439.98577880859375,
+        "y": 73.9914779663086,
+        "width": 0.9943181276321411,
+        "height": 0.9943181276321411
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "25.5px",
+        "font-weight": "700",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "0.994318px",
+        "height": "0.994318px",
+        "max-width": "none",
+        "position": "absolute"
+      }
+    },
+    {
+      "tag": "LI",
+      "qa": "verification-status-full",
+      "class": "profile-card-info__status-list-item",
+      "rect": {
+        "x": 439.98577880859375,
+        "y": 78.9914779663086,
+        "width": 15.994318008422852,
+        "height": 15.994318008422852
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "15.9943px",
+        "height": "15.9943px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-sm",
+      "rect": {
+        "x": 439.98577880859375,
+        "y": 78.9914779663086,
+        "width": 15.994318008422852,
+        "height": 15.994318008422852
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "15.9943px",
+        "height": "15.9943px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "profile-info__name",
+      "class": "profile-card-info__name",
+      "rect": {
+        "x": 459.9715881347656,
+        "y": 74.48863220214844,
+        "width": 113.72158813476562,
+        "height": 25
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "113.722px",
+        "height": "25px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "profile-info__name",
+      "class": null,
+      "rect": {
+        "x": 459.9715881347656,
+        "y": 73.57954406738281,
+        "width": 77.47158813476562,
+        "height": 25.454544067382812
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "21px",
+        "font-weight": "600",
+        "line-height": "25px",
+        "color": "rgb(255, 255, 255)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(255, 255, 255)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "auto",
+        "height": "auto",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "profile-info__age",
+      "class": null,
+      "rect": {
+        "x": 548.3238525390625,
+        "y": 73.57954406738281,
+        "width": 25.36931800842285,
+        "height": 25.454544067382812
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "21px",
+        "font-weight": "600",
+        "line-height": "25px",
+        "color": "rgb(255, 255, 255)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(255, 255, 255)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "auto",
+        "height": "auto",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "user-badge-newbie",
+      "class": null,
+      "rect": {
+        "x": 439.98577880859375,
+        "y": 103.9772720336914,
+        "width": 520.0283813476562,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "520.028px",
+        "height": "36.9886px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "badge",
+      "class": "csms-badge csms-badge--size-small csms-badge--styling-alt",
+      "rect": {
+        "x": 439.98577880859375,
+        "y": 103.9772720336914,
+        "width": 130.71022033691406,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgb(255, 255, 255)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "1000px",
+        "box-shadow": "none",
+        "padding": "8px 16px",
+        "gap": "normal",
+        "width": "130.71px",
+        "height": "36.9886px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-stretch",
+      "rect": {
+        "x": 455.9801025390625,
+        "y": 114.47442626953125,
+        "width": 15.994318008422852,
+        "height": 15.994318008422852
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "15.9943px",
+        "height": "15.9943px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": "profile-card-menu-toggle",
+      "class": "profile-card-menu__toggle",
+      "rect": {
+        "x": 976.0084838867188,
+        "y": 73.9914779663086,
+        "width": 23.99147605895996,
+        "height": 23.99147605895996
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(255, 255, 255)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(255, 255, 255)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "23.9915px",
+        "height": "23.9915px",
+        "max-width": "100%",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-stretch",
+      "rect": {
+        "x": 976.0084838867188,
+        "y": 73.9914779663086,
+        "width": 23.99147605895996,
+        "height": 23.99147605895996
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(255, 255, 255)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(255, 255, 255)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "23.9915px",
+        "height": "23.9915px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "user-section-photo",
+      "class": "user-section user-section--photo",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": -531.8181762695312,
+        "width": 607.9971313476562,
+        "height": 735.9942626953125
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "735.994px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": null,
+      "class": "user-section-photo",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": -531.8181762695312,
+        "width": 607.9971313476562,
+        "height": 735.9942626953125
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "735.994px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "IMG",
+      "qa": "multimedia-image",
+      "class": "multimedia-image__image multimedia-image--fit-cover",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": -531.8181762695312,
+        "width": 607.9971313476562,
+        "height": 735.9942626953125
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "735.994px",
+        "max-width": "none",
+        "position": "absolute"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "tiw-idea",
+      "class": "user-section",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": 232.1732940673828,
+        "width": 607.9971313476562,
+        "height": 97.96875
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "97.9688px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-xlg csms-icon--color-default",
+      "rect": {
+        "x": 455.9801025390625,
+        "y": 278.1534118652344,
+        "width": 35.99431610107422,
+        "height": 35.99431610107422
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "35.9943px",
+        "height": "35.9943px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "about-me-badges",
+      "class": "user-section",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": 358.1391906738281,
+        "width": 607.9971313476562,
+        "height": 119.95738220214844
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "119.957px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "",
+      "class": "profile-badges__item",
+      "rect": {
+        "x": 439.98577880859375,
+        "y": 388.125,
+        "width": 106.39204406738281,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "106.392px",
+        "height": "36.9886px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": "badge",
+      "class": "csms-badge csms-badge--size-small csms-badge--styling-default",
+      "rect": {
+        "x": 439.98577880859375,
+        "y": 388.125,
+        "width": 106.39204406738281,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgb(246, 246, 246)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "1000px",
+        "box-shadow": "none",
+        "padding": "8px 16px",
+        "gap": "normal",
+        "width": "106.392px",
+        "height": "36.9886px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-stretch",
+      "rect": {
+        "x": 455.9801025390625,
+        "y": 398.62213134765625,
+        "width": 15.994318008422852,
+        "height": 15.994318008422852
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "15.9943px",
+        "height": "15.9943px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "",
+      "class": "profile-badges__item",
+      "rect": {
+        "x": 554.375,
+        "y": 388.125,
+        "width": 92.71306610107422,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "92.7131px",
+        "height": "36.9886px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": "badge",
+      "class": "csms-badge csms-badge--size-small csms-badge--styling-default",
+      "rect": {
+        "x": 554.375,
+        "y": 388.125,
+        "width": 92.71306610107422,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgb(246, 246, 246)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "1000px",
+        "box-shadow": "none",
+        "padding": "8px 16px",
+        "gap": "normal",
+        "width": "92.7131px",
+        "height": "36.9886px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-stretch",
+      "rect": {
+        "x": 570.3693237304688,
+        "y": 398.62213134765625,
+        "width": 15.994318008422852,
+        "height": 15.994318008422852
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "15.9943px",
+        "height": "15.9943px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "is-selected",
+      "class": "profile-badges__item",
+      "rect": {
+        "x": 655.085205078125,
+        "y": 388.125,
+        "width": 134.61647033691406,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "134.616px",
+        "height": "36.9886px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": "badge",
+      "class": "csms-badge csms-badge--size-small csms-badge--styling-brand",
+      "rect": {
+        "x": 655.085205078125,
+        "y": 388.125,
+        "width": 134.61647033691406,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgb(243, 234, 255)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "1000px",
+        "box-shadow": "none",
+        "padding": "8px 16px",
+        "gap": "normal",
+        "width": "134.616px",
+        "height": "36.9886px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-stretch",
+      "rect": {
+        "x": 671.0795288085938,
+        "y": 398.62213134765625,
+        "width": 15.994318008422852,
+        "height": 15.994318008422852
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "15.9943px",
+        "height": "15.9943px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "",
+      "class": "profile-badges__item",
+      "rect": {
+        "x": 797.6988525390625,
+        "y": 388.125,
+        "width": 102.1875,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "102.188px",
+        "height": "36.9886px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": "badge",
+      "class": "csms-badge csms-badge--size-small csms-badge--styling-default",
+      "rect": {
+        "x": 797.6988525390625,
+        "y": 388.125,
+        "width": 102.1875,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgb(246, 246, 246)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "1000px",
+        "box-shadow": "none",
+        "padding": "8px 16px",
+        "gap": "normal",
+        "width": "102.188px",
+        "height": "36.9886px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-stretch",
+      "rect": {
+        "x": 813.6931762695312,
+        "y": 398.62213134765625,
+        "width": 15.994318008422852,
+        "height": 15.994318008422852
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "15.9943px",
+        "height": "15.9943px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "",
+      "class": "profile-badges__item",
+      "rect": {
+        "x": 439.98577880859375,
+        "y": 433.11077880859375,
+        "width": 98.5085220336914,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "98.5085px",
+        "height": "36.9886px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": "badge",
+      "class": "csms-badge csms-badge--size-small csms-badge--styling-default",
+      "rect": {
+        "x": 439.98577880859375,
+        "y": 433.11077880859375,
+        "width": 98.5085220336914,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgb(246, 246, 246)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "1000px",
+        "box-shadow": "none",
+        "padding": "8px 16px",
+        "gap": "normal",
+        "width": "98.5085px",
+        "height": "36.9886px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-stretch",
+      "rect": {
+        "x": 455.9801025390625,
+        "y": 443.6079406738281,
+        "width": 15.994318008422852,
+        "height": 15.994318008422852
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "15.9943px",
+        "height": "15.9943px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "user-section-photo",
+      "class": "user-section user-section--photo",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": 498.0965881347656,
+        "width": 607.9971313476562,
+        "height": 827.9971313476562
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "827.997px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": null,
+      "class": "user-section-photo",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": 498.0965881347656,
+        "width": 607.9971313476562,
+        "height": 827.9971313476562
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "827.997px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "IMG",
+      "qa": "multimedia-image",
+      "class": "multimedia-image__image multimedia-image--fit-cover",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": 498.0965881347656,
+        "width": 607.9971313476562,
+        "height": 827.9971313476562
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "827.997px",
+        "max-width": "none",
+        "position": "absolute"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "user-section-photo",
+      "class": "user-section user-section--photo",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": 1326.09375,
+        "width": 607.9971313476562,
+        "height": 1081.9886474609375
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "1081.99px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": null,
+      "class": "user-section-photo",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": 1326.09375,
+        "width": 607.9971313476562,
+        "height": 1081.9886474609375
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "1081.99px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "IMG",
+      "qa": "multimedia-image",
+      "class": "multimedia-image__image multimedia-image--fit-cover",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": 1326.09375,
+        "width": 607.9971313476562,
+        "height": 1081.9886474609375
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "1081.99px",
+        "max-width": "none",
+        "position": "absolute"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "user-section-photo",
+      "class": "user-section user-section--photo",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": 2408.082275390625,
+        "width": 607.9971313476562,
+        "height": 1081.9886474609375
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "1081.99px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": null,
+      "class": "user-section-photo",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": 2408.082275390625,
+        "width": 607.9971313476562,
+        "height": 1081.9886474609375
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "1081.99px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "IMG",
+      "qa": "multimedia-image",
+      "class": "multimedia-image__image multimedia-image--fit-cover",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": 2408.082275390625,
+        "width": 607.9971313476562,
+        "height": 1081.9886474609375
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "1081.99px",
+        "max-width": "none",
+        "position": "absolute"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "user-section-photo",
+      "class": "user-section user-section--photo",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": 3490.07080078125,
+        "width": 607.9971313476562,
+        "height": 456.0085144042969
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "456.009px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": null,
+      "class": "multimedia multimedia--background-gray-light",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": 3490.07080078125,
+        "width": 304.00567626953125,
+        "height": 456.0085144042969
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(255, 255, 255)",
+        "background-color": "rgb(246, 246, 246)",
+        "border": "0px none rgb(255, 255, 255)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "304.006px",
+        "height": "456.009px",
+        "max-width": "100%",
+        "position": "absolute"
+      }
+    },
+    {
+      "tag": "IMG",
+      "qa": "multimedia-image",
+      "class": "multimedia-image__image multimedia-image--fit-cover",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": 3490.07080078125,
+        "width": 304.00567626953125,
+        "height": 456.0085144042969
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(255, 255, 255)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(255, 255, 255)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "304.006px",
+        "height": "456.009px",
+        "max-width": "none",
+        "position": "absolute"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": null,
+      "class": "multimedia multimedia--background-gray-light",
+      "rect": {
+        "x": 720,
+        "y": 3490.07080078125,
+        "width": 303.991455078125,
+        "height": 456.0085144042969
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(255, 255, 255)",
+        "background-color": "rgb(246, 246, 246)",
+        "border": "0px none rgb(255, 255, 255)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "303.991px",
+        "height": "456.009px",
+        "max-width": "100%",
+        "position": "absolute"
+      }
+    },
+    {
+      "tag": "IMG",
+      "qa": "multimedia-image",
+      "class": "multimedia-image__image multimedia-image--fit-cover",
+      "rect": {
+        "x": 720,
+        "y": 3490.07080078125,
+        "width": 303.991455078125,
+        "height": 456.0085144042969
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(255, 255, 255)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(255, 255, 255)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "303.991px",
+        "height": "456.009px",
+        "max-width": "none",
+        "position": "absolute"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "interests",
+      "class": "user-section",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": 3974.07666015625,
+        "width": 607.9971313476562,
+        "height": 119.95738220214844
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "119.957px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "profile-interests-item",
+      "class": "profile-badges__item",
+      "rect": {
+        "x": 439.98577880859375,
+        "y": 4004.062255859375,
+        "width": 115.61079406738281,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "115.611px",
+        "height": "36.9886px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "badge",
+      "class": "csms-badge csms-badge--size-small csms-badge--styling-default",
+      "rect": {
+        "x": 439.98577880859375,
+        "y": 4004.062255859375,
+        "width": 115.61079406738281,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgb(246, 246, 246)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "1000px",
+        "box-shadow": "none",
+        "padding": "8px 16px",
+        "gap": "normal",
+        "width": "115.611px",
+        "height": "36.9886px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "emoji-text",
+      "class": null,
+      "rect": {
+        "x": 455.9801025390625,
+        "y": 4014.5595703125,
+        "width": 15.994318008422852,
+        "height": 15.994318008422852
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "12.8px",
+        "font-weight": "350",
+        "line-height": "16px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "15.9943px",
+        "height": "15.9943px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "profile-interests-item",
+      "class": "profile-badges__item",
+      "rect": {
+        "x": 563.59375,
+        "y": 4004.062255859375,
+        "width": 133.66476440429688,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "133.665px",
+        "height": "36.9886px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "badge",
+      "class": "csms-badge csms-badge--size-small csms-badge--styling-default",
+      "rect": {
+        "x": 563.59375,
+        "y": 4004.062255859375,
+        "width": 133.66476440429688,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgb(246, 246, 246)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "1000px",
+        "box-shadow": "none",
+        "padding": "8px 16px",
+        "gap": "normal",
+        "width": "133.665px",
+        "height": "36.9886px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "emoji-text",
+      "class": null,
+      "rect": {
+        "x": 579.5880737304688,
+        "y": 4014.5595703125,
+        "width": 15.994318008422852,
+        "height": 15.994318008422852
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "12.8px",
+        "font-weight": "350",
+        "line-height": "16px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "15.9943px",
+        "height": "15.9943px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "profile-interests-item",
+      "class": "profile-badges__item",
+      "rect": {
+        "x": 705.2556762695312,
+        "y": 4004.062255859375,
+        "width": 128.82101440429688,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "128.821px",
+        "height": "36.9886px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "badge",
+      "class": "csms-badge csms-badge--size-small csms-badge--styling-default",
+      "rect": {
+        "x": 705.2556762695312,
+        "y": 4004.062255859375,
+        "width": 128.82101440429688,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgb(246, 246, 246)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "1000px",
+        "box-shadow": "none",
+        "padding": "8px 16px",
+        "gap": "normal",
+        "width": "128.821px",
+        "height": "36.9886px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "emoji-text",
+      "class": null,
+      "rect": {
+        "x": 721.25,
+        "y": 4014.5595703125,
+        "width": 15.994318008422852,
+        "height": 15.994318008422852
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "12.8px",
+        "font-weight": "350",
+        "line-height": "16px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "15.9943px",
+        "height": "15.9943px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "profile-interests-item",
+      "class": "profile-badges__item",
+      "rect": {
+        "x": 842.0738525390625,
+        "y": 4004.062255859375,
+        "width": 85.48294830322266,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "85.483px",
+        "height": "36.9886px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "badge",
+      "class": "csms-badge csms-badge--size-small csms-badge--styling-default",
+      "rect": {
+        "x": 842.0738525390625,
+        "y": 4004.062255859375,
+        "width": 85.48294830322266,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgb(246, 246, 246)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "1000px",
+        "box-shadow": "none",
+        "padding": "8px 16px",
+        "gap": "normal",
+        "width": "85.483px",
+        "height": "36.9886px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "emoji-text",
+      "class": null,
+      "rect": {
+        "x": 858.0681762695312,
+        "y": 4014.5595703125,
+        "width": 15.994318008422852,
+        "height": 15.994318008422852
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "12.8px",
+        "font-weight": "350",
+        "line-height": "16px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "15.9943px",
+        "height": "15.9943px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "profile-interests-item",
+      "class": "profile-badges__item",
+      "rect": {
+        "x": 439.98577880859375,
+        "y": 4049.048095703125,
+        "width": 87.69886016845703,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "87.6989px",
+        "height": "36.9886px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "badge",
+      "class": "csms-badge csms-badge--size-small csms-badge--styling-default",
+      "rect": {
+        "x": 439.98577880859375,
+        "y": 4049.048095703125,
+        "width": 87.69886016845703,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgb(246, 246, 246)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "1000px",
+        "box-shadow": "none",
+        "padding": "8px 16px",
+        "gap": "normal",
+        "width": "87.6989px",
+        "height": "36.9886px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "emoji-text",
+      "class": null,
+      "rect": {
+        "x": 455.9801025390625,
+        "y": 4059.54541015625,
+        "width": 15.994318008422852,
+        "height": 15.994318008422852
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "12.8px",
+        "font-weight": "350",
+        "line-height": "16px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "15.9943px",
+        "height": "15.9943px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "profile-interests-item",
+      "class": "profile-badges__item",
+      "rect": {
+        "x": 535.6818237304688,
+        "y": 4049.048095703125,
+        "width": 84.2897720336914,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "84.2898px",
+        "height": "36.9886px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "badge",
+      "class": "csms-badge csms-badge--size-small csms-badge--styling-default",
+      "rect": {
+        "x": 535.6818237304688,
+        "y": 4049.048095703125,
+        "width": 84.2897720336914,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgb(246, 246, 246)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "1000px",
+        "box-shadow": "none",
+        "padding": "8px 16px",
+        "gap": "normal",
+        "width": "84.2898px",
+        "height": "36.9886px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "emoji-text",
+      "class": null,
+      "rect": {
+        "x": 551.6760864257812,
+        "y": 4059.54541015625,
+        "width": 15.994318008422852,
+        "height": 15.994318008422852
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "12.8px",
+        "font-weight": "350",
+        "line-height": "16px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "15.9943px",
+        "height": "15.9943px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": "expand-interests",
+      "class": "csms-badge csms-badge--size-small csms-badge--styling-alt",
+      "rect": {
+        "x": 627.96875,
+        "y": 4049.048095703125,
+        "width": 126.07954406738281,
+        "height": 36.9886360168457
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "0px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgb(255, 255, 255)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "1000px",
+        "box-shadow": "none",
+        "padding": "8px 16px",
+        "gap": "normal",
+        "width": "126.08px",
+        "height": "36.9886px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "location",
+      "class": "user-section",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": 4114.0341796875,
+        "width": 607.9971313476562,
+        "height": 50.99431610107422
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "50.9943px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "verifications",
+      "class": "user-section",
+      "rect": {
+        "x": 415.9942932128906,
+        "y": 4193.025390625,
+        "width": 607.9971313476562,
+        "height": 50.99431610107422
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "50.9943px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-sm",
+      "rect": {
+        "x": 439.98577880859375,
+        "y": 4223.5224609375,
+        "width": 15.994318008422852,
+        "height": 15.994318008422852
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "21px",
+        "font-weight": "600",
+        "line-height": "25px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "15.9943px",
+        "height": "15.9943px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "end-of-profile",
+      "class": null,
+      "rect": {
+        "x": 415.9942932128906,
+        "y": 4340.01416015625,
+        "width": 607.9971313476562,
+        "height": 0.9943181276321411
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "607.997px",
+        "height": "0.994318px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "DIV",
+      "qa": "profile-action-list",
+      "class": "profile-action-list",
+      "rect": {
+        "x": 439.98577880859375,
+        "y": 788.0255126953125,
+        "width": 560.01416015625,
+        "height": 63.99147415161133
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "560.014px",
+        "height": "63.9915px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": "profile-card-action-vote-no",
+      "class": "profile-action",
+      "rect": {
+        "x": 600.01416015625,
+        "y": 788.0255126953125,
+        "width": 63.99147415161133,
+        "height": 63.99147415161133
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "32px",
+        "box-shadow": "rgba(0, 0, 0, 0.1) 0px 5px 10px 0px",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "63.9915px",
+        "height": "63.9915px",
+        "max-width": "100%",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-stretch",
+      "rect": {
+        "x": 600.01416015625,
+        "y": 788.0255126953125,
+        "width": 63.99147415161133,
+        "height": 63.99147415161133
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "63.9915px",
+        "height": "63.9915px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": "profile-card-action-crush",
+      "class": "profile-action",
+      "rect": {
+        "x": 687.9971313476562,
+        "y": 788.0255126953125,
+        "width": 63.99147415161133,
+        "height": 63.99147415161133
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "32px",
+        "box-shadow": "rgba(0, 0, 0, 0.1) 0px 5px 10px 0px",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "63.9915px",
+        "height": "63.9915px",
+        "max-width": "100%",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-stretch",
+      "rect": {
+        "x": 687.9971313476562,
+        "y": 788.0255126953125,
+        "width": 63.99147415161133,
+        "height": 63.99147415161133
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "63.9915px",
+        "height": "63.9915px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": "profile-card-action-vote-yes",
+      "class": "profile-action",
+      "rect": {
+        "x": 775.9801025390625,
+        "y": 788.0255126953125,
+        "width": 63.99147415161133,
+        "height": 63.99147415161133
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "32px",
+        "box-shadow": "rgba(0, 0, 0, 0.1) 0px 5px 10px 0px",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "63.9915px",
+        "height": "63.9915px",
+        "max-width": "100%",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-stretch",
+      "rect": {
+        "x": 775.9801025390625,
+        "y": 788.0255126953125,
+        "width": 63.99147415161133,
+        "height": 63.99147415161133
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "63.9915px",
+        "height": "63.9915px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "NAV",
+      "qa": null,
+      "class": "csms-tabbar",
+      "rect": {
+        "x": 400,
+        "y": 894.0056762695312,
+        "width": 640,
+        "height": 57.98295211791992
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgb(255, 255, 255)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "640px",
+        "height": "57.983px",
+        "max-width": "none",
+        "position": "static"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": "people-nearby",
+      "class": "csms-tabbar__item",
+      "rect": {
+        "x": 400,
+        "y": 894.0056762695312,
+        "width": 127.99715423583984,
+        "height": 57.98295211791992
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "8px 0px",
+        "gap": "normal",
+        "width": "127.997px",
+        "height": "57.983px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-stretch",
+      "rect": {
+        "x": 452.0028381347656,
+        "y": 902.0028076171875,
+        "width": 23.99147605895996,
+        "height": 23.99147605895996
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(113, 113, 113)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(113, 113, 113)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "23.9915px",
+        "height": "23.9915px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": "encounters",
+      "class": "csms-tabbar__item",
+      "rect": {
+        "x": 527.9971313476562,
+        "y": 894.0056762695312,
+        "width": 128.0113525390625,
+        "height": 57.98295211791992
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "8px 0px",
+        "gap": "normal",
+        "width": "128.011px",
+        "height": "57.983px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-stretch",
+      "rect": {
+        "x": 580,
+        "y": 902.0028076171875,
+        "width": 23.99147605895996,
+        "height": 23.99147605895996
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "23.9915px",
+        "height": "23.9915px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": "liked-you",
+      "class": "csms-tabbar__item",
+      "rect": {
+        "x": 656.0084838867188,
+        "y": 894.0056762695312,
+        "width": 127.99715423583984,
+        "height": 57.98295211791992
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "8px 0px",
+        "gap": "normal",
+        "width": "127.997px",
+        "height": "57.983px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-stretch",
+      "rect": {
+        "x": 708.0113525390625,
+        "y": 902.0028076171875,
+        "width": 23.99147605895996,
+        "height": 23.99147605895996
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(113, 113, 113)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(113, 113, 113)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "23.9915px",
+        "height": "23.9915px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": "connections",
+      "class": "csms-tabbar__item",
+      "rect": {
+        "x": 784.0056762695312,
+        "y": 894.0056762695312,
+        "width": 127.99715423583984,
+        "height": 57.98295211791992
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "8px 0px",
+        "gap": "normal",
+        "width": "127.997px",
+        "height": "57.983px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-stretch",
+      "rect": {
+        "x": 836.0084838867188,
+        "y": 902.0028076171875,
+        "width": 23.99147605895996,
+        "height": 23.99147605895996
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(113, 113, 113)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(113, 113, 113)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "23.9915px",
+        "height": "23.9915px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "BUTTON",
+      "qa": "my-profile",
+      "class": "csms-tabbar__item",
+      "rect": {
+        "x": 912.0028076171875,
+        "y": 894.0056762695312,
+        "width": 127.99715423583984,
+        "height": 57.98295211791992
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(18, 18, 18)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(18, 18, 18)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "8px 0px",
+        "gap": "normal",
+        "width": "127.997px",
+        "height": "57.983px",
+        "max-width": "100%",
+        "position": "relative"
+      }
+    },
+    {
+      "tag": "SPAN",
+      "qa": "icon",
+      "class": "csms-icon csms-icon--size-stretch",
+      "rect": {
+        "x": 964.0056762695312,
+        "y": 902.0028076171875,
+        "width": 23.99147605895996,
+        "height": 23.99147605895996
+      },
+      "styles": {
+        "font-family": "\"Beausite Classic\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe WP\", \"Segoe UI\", Roboto, Ubuntu, \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "font-size": "17px",
+        "font-weight": "350",
+        "line-height": "24px",
+        "color": "rgb(113, 113, 113)",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border": "0px none rgb(113, 113, 113)",
+        "border-radius": "0px",
+        "box-shadow": "none",
+        "padding": "0px",
+        "gap": "normal",
+        "width": "23.9915px",
+        "height": "23.9915px",
+        "max-width": "none",
+        "position": "relative"
+      }
+    }
+  ]
+}
