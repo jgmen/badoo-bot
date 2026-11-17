@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Icon } from '../components/Icon'
 import { RemoteImage } from './PhotoGallery'
-import { decide, type Decision, type Draft } from './agent'
+import { decide, INTENT_LABEL, MODE_LABEL, requestRegen, SCOPES, VERDICT_LABEL, type Decision, type Draft, type RegenScope } from './agent'
 
 const FLAG_LABEL = { attention: 'Precisa de você', skip: 'Sem resposta sugerida' } as const
 
@@ -16,7 +16,18 @@ export function DraftCard({ draft, token, compact = false, onDone }: {
   const [text, setText] = useState(draft.text)
   const [busy, setBusy] = useState<Decision | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [regen, setRegen] = useState<RegenScope | null>(null)
+  const [asking, setAsking] = useState(false)
   const edited = text.trim() !== draft.text.trim()
+
+  // Outra versão vira o novo rascunho pendente (substitui este card quando chega).
+  async function another(scope: RegenScope) {
+    if (asking) return
+    setAsking(true); setError(null)
+    try { await requestRegen(token, [draft.person_id], scope, 'draft'); setRegen(scope) }
+    catch (reason) { setError(reason instanceof Error ? reason.message : 'Não foi possível pedir outra resposta.') }
+    finally { setAsking(false) }
+  }
 
   async function act(action: 'send' | 'reject') {
     if (busy) return
@@ -38,13 +49,30 @@ export function DraftCard({ draft, token, compact = false, onDone }: {
       <p>{message.text}{message.image_description && <em> [foto: {message.image_description}]</em>}</p>
     </div>)}</div>}
     {draft.flag !== 'ok' && <p className="agent-flag"><Icon name="info" size={16} /><span><strong>{FLAG_LABEL[draft.flag]}</strong>{draft.reason && `: ${draft.reason}`}</span></p>}
+    {(draft.mode || draft.judge) && <div className="agent-reading">
+      {draft.mode && <span className={`agent-chip mode-${draft.mode}`} title={draft.mode_reason ?? undefined}>{MODE_LABEL[draft.mode] ?? draft.mode}</span>}
+      {draft.judge && <span className={`agent-chip verdict-${draft.judge.vale_investir}`} title={draft.judge.leitura_seca}>{draft.judge.compatibilidade}/10 · {VERDICT_LABEL[draft.judge.vale_investir] ?? draft.judge.vale_investir}</span>}
+      {draft.conversation && !compact && <span className="agent-chip">{draft.conversation.clima} · reciprocidade {draft.conversation.reciprocidade} · {INTENT_LABEL[draft.conversation.intencao] ?? draft.conversation.intencao}</span>}
+    </div>}
+    {draft.why && <p className="agent-why"><strong>Por quê:</strong> {draft.why}{draft.mode_reason && !compact && <small> · modo {MODE_LABEL[draft.mode ?? ''] ?? draft.mode}: {draft.mode_reason}</small>}</p>}
+    {draft.judge?.leitura_seca && !compact && <p className="agent-persona"><Icon name="info" size={15} />{draft.judge.leitura_seca}</p>}
     {draft.persona && !compact && <p className="agent-persona"><Icon name="person" size={15} />{draft.persona}</p>}
     <label className="agent-draft-text">
       <span>{compact ? 'Sugestão do agente' : 'Resposta sugerida'}{edited && <em> · editada</em>}</span>
       <textarea value={text} maxLength={1000} rows={compact ? 2 : 3} disabled={!!busy} placeholder="Escreva a resposta" onChange={event => setText(event.target.value)} />
     </label>
     {error && <p className="agent-error" role="alert">{error}</p>}
+    {regen && <p className="agent-regen-pending" role="status"><span className="agent-activity-spinner" aria-hidden="true" />Gerando {regen === 'draft' ? 'outra resposta' : `de novo (${SCOPES.find(s => s.id === regen)!.title.toLowerCase()})`}. O rascunho é trocado aqui quando ficar pronto; este continua valendo até lá.</p>}
     <div className="agent-draft-actions">
+      <div className="agent-draft-regen">
+        <button type="button" className="outline-button" disabled={!!busy || asking || !!regen} onClick={() => another('draft')}>{asking ? 'Pedindo…' : 'Outra resposta'}</button>
+        <details className="agent-regen-menu">
+          <summary aria-label="Mais opções de regerar"><Icon name="chevron" size={14} /></summary>
+          <div role="menu">{SCOPES.filter(s => s.id !== 'draft').map(s => <button type="button" role="menuitem" key={s.id} disabled={!!busy || asking || !!regen} onClick={event => { (event.currentTarget.closest('details') as HTMLDetailsElement).open = false; void another(s.id) }}>
+            <strong>{s.title}</strong><small>{s.cost}</small>
+          </button>)}</div>
+        </details>
+      </div>
       <button className="outline-button" disabled={!!busy} onClick={() => act('reject')}>{busy === 'reject' ? 'Rejeitando…' : 'Rejeitar'}</button>
       <button className="agent-send" disabled={!!busy || !text.trim()} onClick={() => act('send')}><Icon name="send" size={16} />{busy && busy !== 'reject' ? 'Enviando…' : edited ? 'Enviar editada' : 'Aprovar e enviar'}</button>
     </div>

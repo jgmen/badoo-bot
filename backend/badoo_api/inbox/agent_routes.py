@@ -17,8 +17,10 @@ from pydantic import BaseModel, Field
 from ..codex_app import CodexAppServer, CodexError, codex_binary
 from ..errors import ApiError
 from ..security import require_operator
+from .activity import ONLINE_MS, STAGES as ACTIVITY_STAGES, ActivityStore
 from .agent_store import VISION_STAGES, AgentStore
-from .lab import LabStore
+from .lab import SCOPES, TARGETS, LabStore
+from .model_config import EFFORTS
 from .queue import now_ms
 
 router = APIRouter(
@@ -29,8 +31,7 @@ router = APIRouter(
 
 OLLAMA = {"id": "ollama", "label": "Ollama (local)"}
 CHATGPT = {"id": "chatgpt_browser", "label": "ChatGPT (login no navegador)"}
-EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra")
-Stage = Literal["analysis", "persona", "draft", "images"]
+Stage = Literal["analysis", "judge", "persona", "reader", "draft", "images"]
 LOGIN_TIMEOUT = 600
 
 
@@ -74,10 +75,13 @@ def agent_store(request: Request) -> AgentStore:
 
 
 def catalog():
-    # O agente é o dono dos prompts padrão (módulo só com strings).
+    # O agente é o dono dos prompts; os textos padrão vêm do arquivo privado.
     from agent import prompts
 
-    return prompts.EDITABLE, prompts.defaults()
+    try:
+        return prompts.EDITABLE, prompts.defaults()
+    except prompts.PromptsMissing as error:
+        raise ApiError("PROMPTS_FILE_MISSING", str(error), 503) from None
 
 
 class Provider(BaseModel):
@@ -90,7 +94,7 @@ class StageChoice(BaseModel):
     """Modelo próprio de uma etapa. model None = padrão do provedor/plano."""
 
     provider: str = Field(max_length=64)
-    model: str | None = Field(default=None, max_length=200)
+    model: str | None = Field(default=None, min_length=1, max_length=200)
     effort: Literal[EFFORTS] | None = None  # type: ignore[valid-type]
 
 
@@ -137,6 +141,7 @@ class PromptItem(BaseModel):
     key: str
     title: str
     description: str
+    group: str
     text: str
     default: str
     edited: bool
@@ -153,11 +158,17 @@ class PersonSummary(BaseModel):
     updated_at: int = 0
     model: str | None = None
     summary: str | None = None
+    # Juiz: compatibilidade (0-10), se vale investir e a intenção declarada.
+    score: int | None = None
+    verdict: str | None = None
+    intent: str | None = None
 
 
 class PersonDetail(PersonSummary):
     analysis: dict | None = None
     persona: dict | None = None
+    judge: dict | None = None
+    conversation: dict | None = None
 
 
 class Done(BaseModel):
@@ -206,21 +217,26 @@ async def write_settings(request: Request, body: SettingsEdit):
             )
     store = agent_store(request)
     current = await store.settings()
-    stages_changed = []
+    stage_edits = {}
+    stages = dict(current["stages"])
     if body.stages is not None:
-        stages = dict(current["stages"])
         for stage, selected in body.stages.items():
             if selected is None:
                 stages.pop(stage, None)
+                stage_edits[stage] = None
                 continue
             stage_choice = selected.model_dump()
+            if stage_choice["model"] is not None:
+                stage_choice["model"] = stage_choice["model"].strip()
+                if not stage_choice["model"]:
+                    raise ApiError("INVALID_PARAMETERS", "Informe um nome de modelo.", 422)
             if stage_choice["provider"] != CHATGPT["id"]:
                 stage_choice["effort"] = None  # raciocínio só existe no ChatGPT
-            stages[stage] = stage_choice
-            stages_changed.append(stage)
-        changes["stages"] = stages
+            if stage_choice != stages.get(stage):
+                stages[stage] = stage_choice
+                stage_edits[stage] = stage_choice
     merged = {**current, **changes}
-    await validate_stages(request, merged["stages"], stages_changed)
+    await validate_stages(request, stages, [k for k in stage_edits if stage_edits[k]])
     if any(
         changes.get(k)
         for k in ("chatgpt_model", "chatgpt_vision_model", "chatgpt_effort")
@@ -230,7 +246,7 @@ async def write_settings(request: Request, body: SettingsEdit):
         raise ApiError(
             "INVALID_PARAMETERS", "A espera mínima passa da espera máxima.", 422
         )
-    return effective(request, await store.update(changes))
+    return effective(request, await store.update(changes, stage_edits=stage_edits))
 
 
 @router.get("/models", response_model=list[LocalModel], summary="Modelos do Ollama")
@@ -273,11 +289,12 @@ async def list_prompts(request: Request):
             "key": key,
             "title": title,
             "description": description,
+            "group": group,
             "text": overrides.get(key, defaults[key]),
             "default": defaults[key],
             "edited": key in overrides,
         }
-        for key, (title, description) in editable.items()
+        for key, (title, description, group) in editable.items()
     ]
 
 
@@ -302,8 +319,13 @@ async def reset_prompt(request: Request, key: str):
 
 
 @router.get("/people", response_model=list[PersonSummary], summary="Pessoas analisadas")
-async def people(request: Request):
-    return await agent_store(request).people()
+async def people(request: Request, order: Literal["recent", "score"] = "recent"):
+    """``order=score``: maior compatibilidade (juiz) primeiro."""
+    items = await agent_store(request).people()
+    if order == "score":
+        # Sem nota vai para o fim; o sort é estável (mantém o mais recente antes).
+        items.sort(key=lambda p: (p.get("score") is None, -(p.get("score") or 0)))
+    return items
 
 
 @router.get(
@@ -380,7 +402,9 @@ async def chatgpt_catalog(request: Request) -> dict[str, dict]:
 
 STAGE_LABEL = {
     "analysis": "análise de perfis",
+    "judge": "juiz",
     "persona": "estratégia",
+    "reader": "leitor",
     "draft": "respostas",
     "images": "fotos",
 }
@@ -558,15 +582,13 @@ async def chatgpt_logout(request: Request):
     if current["provider"] == CHATGPT["id"]:
         changes["provider"] = OLLAMA["id"]
     # Etapas no ChatGPT voltam ao padrão (que agora é o Ollama).
-    stages = {
-        stage: choice
+    stage_edits = {
+        stage: None
         for stage, choice in current["stages"].items()
-        if choice.get("provider") != CHATGPT["id"]
+        if choice.get("provider") == CHATGPT["id"]
     }
-    if stages != current["stages"]:
-        changes["stages"] = stages
-    if changes:
-        await store.update(changes)
+    if changes or stage_edits:
+        await store.update(changes, stage_edits=stage_edits)
     return Done()
 
 
@@ -602,23 +624,38 @@ class Version(BaseModel):
     persona: str | None = None
     approach: str | None = None
     voice: str | None = None
+    mode: str | None = None
+    mode_reason: str | None = None
+    why: str | None = None
     created_at: int
     duration_ms: int | None = None
     request_id: str | None = None
     error: str | None = None
+    # Regeração: o que foi refeito e para onde foi (prévia ou rascunho).
+    scope: str | None = None
+    target: str | None = None
+
+
+Scope = Literal[tuple(SCOPES)]  # type: ignore[valid-type]
+Target = Literal[TARGETS]  # type: ignore[valid-type]
 
 
 class RegenRequest(BaseModel):
     request_id: str
     person_id: str
     fresh: bool
+    scope: str | None = None
+    target: str = "preview"
     state: Literal["queued", "running"]
     requested_at: int
 
 
 class RegenEdit(BaseModel):
     person_ids: list[str] = Field(min_length=1, max_length=50)
+    # Compatível com o pedido antigo: fresh = scope "all".
     fresh: bool = False
+    scope: Scope | None = None
+    target: Target = "preview"
 
 
 def lab_store(request: Request) -> LabStore:
@@ -637,12 +674,18 @@ async def regen_pending(request: Request):
     summary="Regerar com o modelo atual",
 )
 async def regenerate(request: Request, body: RegenEdit):
-    """Pede ao agente uma prévia por pessoa, com o provedor/modelo configurados.
+    """Pede ao agente uma regeração por pessoa, com o provedor/modelo atuais.
 
-    A prévia roda contexto → análise/persona → fotos → rascunho e fica só no
-    histórico de versões: não vira rascunho pendente e nunca é enviada, nem no
-    modo automático. ``fresh`` apaga antes a análise e a persona da pessoa, para
-    refazer tudo do zero. Consome o modelo (no ChatGPT, o limite do plano).
+    ``scope`` diz o que refazer: ``draft`` (só a resposta, com a última leitura
+    da conversa), ``reading`` (relê a conversa do zero), ``judge``, ``persona``,
+    ``analysis`` (análise do perfil, juiz e estratégia) ou ``all`` (tudo, inclusive
+    o que ela já contou). ``fresh`` equivale a ``all``.
+
+    ``target``: ``preview`` fica só no histórico de versões (nunca vira rascunho
+    nem é enviada); ``draft`` vira o novo rascunho pendente, substituindo o
+    anterior, e sempre espera aprovação, mesmo no modo automático. Usa as
+    mensagens do último rascunho da pessoa. Consome o modelo (no ChatGPT, o
+    limite do plano).
     """
     store, lab = agent_store(request), lab_store(request)
     known = {person["person_id"] for person in await store.people()}
@@ -656,7 +699,11 @@ async def regenerate(request: Request, body: RegenEdit):
     queued = []
     try:
         for person_id in dict.fromkeys(body.person_ids):
-            queued.append(await lab.request(person_id, body.fresh, now_ms()))
+            queued.append(
+                await lab.request(
+                    person_id, body.fresh, now_ms(), body.scope, body.target
+                )
+            )
     except OverflowError:
         raise ApiError(
             "REGEN_QUEUE_FULL", "A fila de prévias está cheia. Aguarde o agente.", 429
@@ -689,3 +736,129 @@ async def versions(request: Request, person_id: str):
 async def clear_versions(request: Request, person_id: str):
     await lab_store(request).clear_versions(person_id)
     return Done()
+
+
+# Atividade: o que o agente está fazendo e o que está na fila ------------------
+
+
+class ActivityTask(BaseModel):
+    kind: Literal["job", "preview", "decision"]
+    person_id: str
+    name: str | None = None
+    stage: str | None = None
+    stage_label: str | None = None
+    started_at: int
+    stage_at: int | None = None
+    messages: int | None = None
+    attempt: int | None = None
+    action: str | None = None
+    fresh: bool | None = None
+    scope: str | None = None
+    target: str | None = None
+    outcome: str | None = None
+    detail: str | None = None
+    finished_at: int | None = None
+    duration_ms: int | None = None
+
+
+class AgentPresence(BaseModel):
+    online: bool
+    heartbeat_at: int | None = None
+    started_at: int | None = None
+    provider: str | None = None
+    model: str | None = None
+    review_mode: str | None = None
+
+
+class QueuedItem(BaseModel):
+    kind: Literal["job", "preview"]
+    person_id: str
+    name: str | None = None
+    messages: int | None = None
+    state: Literal["waiting", "ready", "processing", "queued", "running"]
+    ready_at: int | None = None
+    attempts: int | None = None
+    fresh: bool | None = None
+    scope: str | None = None
+    target: str | None = None
+
+
+class Activity(BaseModel):
+    agent: AgentPresence
+    current: ActivityTask | None = None
+    queue: list[QueuedItem]
+    sweep: dict
+    drafts_pending: int
+    recent: list[ActivityTask]
+    stages: dict[str, str]
+
+
+@router.get("/activity", response_model=Activity, summary="Atividade do agente")
+async def activity(request: Request):
+    """O que o agente está fazendo, a fila (conversas e prévias), a varredura e as
+    últimas tarefas. Não acessa o Badoo; o frontend consulta com frequência."""
+    store = agent_store(request)
+    redis = request.app.state.drafts.redis
+    tracker = ActivityStore(redis)
+    state, recent = await tracker.read(), await tracker.recent()
+    now = now_ms()
+    beat = state.get("heartbeat_at")
+    online = bool(beat and now - beat < ONLINE_MS)
+    current = state.get("current") if online else None
+
+    names = {p["person_id"]: p.get("name") for p in await store.people()}
+    snapshot = await request.app.state.inbox.snapshot()
+    queue = [
+        {
+            "kind": "job",
+            "person_id": job["person_id"],
+            "name": job.get("name") or names.get(job["person_id"]),
+            "messages": job["messages"],
+            "state": "processing",
+            "attempts": job.get("attempts"),
+        }
+        for job in snapshot["processing"]
+        if not current or current.get("person_id") != job["person_id"]
+    ]
+    for job in snapshot["pending"]:
+        queue.append(
+            {
+                "kind": "job",
+                "person_id": job["person_id"],
+                "name": job.get("name") or names.get(job["person_id"]),
+                "messages": job["messages"],
+                "state": "ready" if job["ready_at"] <= now else "waiting",
+                "ready_at": job["ready_at"],
+                "attempts": job.get("attempts"),
+            }
+        )
+    for item in await LabStore(redis).pending():
+        if item["state"] == "running" and current and current.get("kind") == "preview":
+            continue
+        queue.append(
+            {
+                "kind": "preview",
+                "person_id": item["person_id"],
+                "name": names.get(item["person_id"]),
+                "state": item["state"],
+                "fresh": item.get("fresh"),
+                "scope": item.get("scope"),
+                "target": item.get("target"),
+            }
+        )
+    return {
+        "agent": {
+            "online": online,
+            "heartbeat_at": beat,
+            "started_at": state.get("started_at"),
+            "provider": state.get("provider"),
+            "model": state.get("model"),
+            "review_mode": state.get("review_mode"),
+        },
+        "current": current,
+        "queue": queue,
+        "sweep": request.app.state.sweeper.status(),
+        "drafts_pending": len(await request.app.state.drafts.pending()),
+        "recent": recent,
+        "stages": ACTIVITY_STAGES,
+    }

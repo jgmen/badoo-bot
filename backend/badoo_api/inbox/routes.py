@@ -54,9 +54,31 @@ class WatcherStatus(BaseModel):
     enqueued: int = 0
 
 
+class SweepStatus(BaseModel):
+    state: Literal["idle", "running", "done", "stopped", "cancelled", "failed"]
+    matches: bool | None = None
+    unanswered: bool | None = None
+    limit: int | None = None
+    started_at: int | None = None
+    finished_at: int | None = None
+    checked: int = 0
+    openers: int = 0
+    replies: int = 0
+    skipped: int = 0
+    errors: int = 0
+    error: str | None = None
+
+
+class SweepRequest(BaseModel):
+    matches: bool = True
+    unanswered: bool = True
+    limit: int = Field(default=60, ge=1, le=200)
+
+
 class InboxStatus(BaseModel):
     backend: Literal["redis", "memory"]
     watcher: WatcherStatus
+    sweep: SweepStatus = Field(default_factory=lambda: SweepStatus(state="idle"))
     pending: list[JobSummary]
     processing: list[JobSummary]
 
@@ -68,6 +90,11 @@ class ClaimRef(BaseModel):
 
 class Release(ClaimRef):
     retry_in: int = Field(default=0, ge=0, le=86400)
+
+
+class Priority(BaseModel):
+    person_id: str = Field(min_length=1, max_length=512)
+    score: float = Field(ge=0, le=10)
 
 
 class Done(BaseModel):
@@ -88,6 +115,7 @@ async def inbox_status(request: Request):
     watcher = request.app.state.watcher
     return {
         "backend": request.app.state.inbox.backend,
+        "sweep": request.app.state.sweeper.status(),
         "watcher": watcher.status() if watcher else {"state": "disabled"},
         **await request.app.state.inbox.snapshot(),
     }
@@ -128,6 +156,24 @@ async def release(request: Request, body: Release):
     return Done()
 
 
+@router.post("/sweep", response_model=SweepStatus, summary="Varrer matches e conversas")
+async def sweep(request: Request, body: SweepRequest | None = None):
+    """Enfileira matches sem conversa (o agente abre) e conversas em que a última
+    fala é da pessoa, mesmo as já enfileiradas antes. Roda em segundo plano, uma
+    chamada de histórico por pessoa no ritmo do cliente; o progresso sai em
+    GET /inbox (``sweep``). Nada é enviado: o agente só gera rascunhos."""
+    body = body or SweepRequest()
+    return request.app.state.sweeper.start(body.matches, body.unanswered, body.limit)
+
+
+@router.post("/priority", response_model=Done, summary="Prioridade da pessoa")
+async def priority(request: Request, body: Priority):
+    """Nota do juiz do agente (0 a 10). Entre os jobs prontos, o claim entrega
+    primeiro quem tem a maior; quem não tem nota vale 5."""
+    await request.app.state.inbox.set_priority(body.person_id, body.score)
+    return Done()
+
+
 # Rascunhos do agente ---------------------------------------------------------
 
 drafts_router = APIRouter(
@@ -153,11 +199,26 @@ class Draft(BaseModel):
     reason: str | None = None
     incoming: list[DraftMessage] = Field(default_factory=list)
     persona: str | None = None
+    # Modo do redator (roteador), o porquê da resposta e as leituras dos agentes.
+    mode: str | None = None
+    mode_reason: str | None = None
+    why: str | None = None
+    judge: dict | None = None
+    conversation: dict | None = None
+    previous_texts: list[str] = Field(default_factory=list)
     created_at: int
     status: Literal[
         "pending", "sending", "approved", "rejected", "sent", "superseded", "failed"
     ]
     detail: str | None = None
+
+
+class Replace(BaseModel):
+    person_id: str = Field(min_length=1, max_length=512)
+    draft_id: str = Field(min_length=1, max_length=64)
+    text: str = Field(min_length=1, max_length=1000)
+    why: str | None = Field(default=None, max_length=500)
+    mode: str | None = Field(default=None, max_length=40)
 
 
 class Decision(BaseModel):
@@ -201,6 +262,23 @@ async def decide(request: Request, body: Decision):
         raise ApiError("INVALID_PARAMETERS", "Editar exige o texto final.", 422)
     draft = await draft_store(request).decide(
         body.person_id, body.draft_id, body.action, body.text, now_ms()
+    )
+    if not draft:
+        raise ApiError(
+            "DRAFT_NOT_PENDING",
+            "Este rascunho não está mais pendente (decidido ou substituído).",
+            409,
+        )
+    return draft
+
+
+@drafts_router.post("/replace", response_model=Draft, summary="Trocar o texto")
+async def replace(request: Request, body: Replace):
+    """Põe outro texto (ex.: uma versão do laboratório) no rascunho pendente,
+    que continua esperando aprovação. Nada é enviado."""
+    changes = {k: v for k, v in (("why", body.why), ("mode", body.mode)) if v}
+    draft = await draft_store(request).replace_text(
+        body.person_id, body.draft_id, body.text, changes
     )
     if not draft:
         raise ApiError(

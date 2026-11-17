@@ -93,6 +93,29 @@ def test_queue_max_wait_order_and_cancel(make_inbox):
     run(scenario())
 
 
+def test_queue_claims_highest_priority_first(make_inbox):
+    async def scenario():
+        inbox = make_inbox()
+        for i, person in enumerate(("bia", "caio", "duda", "eva")):
+            await inbox.push(person, None, [msg(person)], i * S)
+        await inbox.set_priority("caio", 9)  # juiz: vale muito a pena
+        await inbox.set_priority("bia", 2)  # juiz: não vale
+        # duda e eva sem nota (5): empate resolvido por quem ficou pronto antes.
+        order = []
+        for _ in range(4):
+            job = await inbox.claim(60 * S)
+            order.append(job["person_id"])
+            await inbox.ack(job["person_id"], job["claim_id"])
+        assert order == ["caio", "duda", "eva", "bia"]
+        # Prioridade só reordena quem já está pronto.
+        await inbox.push("caio", None, [msg("c2")], 60 * S)
+        await inbox.push("bia", None, [msg("b2")], 50 * S)
+        assert (await inbox.claim(60 * S))["person_id"] == "bia"
+        await inbox.close()
+
+    run(scenario())
+
+
 def test_queue_lease_expiry_and_release_merge(make_inbox):
     async def scenario():
         inbox = make_inbox()
@@ -369,6 +392,12 @@ def test_inbox_routes_claim_ack_release(api):
     assert ack.json() == {"ok": True}
     assert api.get("/api/v1/inbox").json()["processing"] == []
 
+    # Nota do juiz: 0 a 10.
+    ok = api.post("/api/v1/inbox/priority", json={"person_id": "ana", "score": 8})
+    assert ok.json() == {"ok": True} and inbox.priority == {"ana": 8}
+    bad = api.post("/api/v1/inbox/priority", json={"person_id": "ana", "score": 11})
+    assert bad.status_code == 422
+
 
 def test_inbox_routes_require_operator(api):
     api.headers.pop("Authorization")
@@ -437,3 +466,116 @@ def test_watcher_backfill_checks_recent_read_conversations():
         assert watcher.enqueued == 1
 
     run(scenario())
+
+
+# Varredura ----------------------------------------------------------------------
+
+
+class SweepClient(FakeClient):
+    """Barra de matches (49) e conversas (56), com histórico por pessoa."""
+
+    def __init__(self, matches, conversations):
+        super().__init__()
+        self.lists = {49: matches, 56: conversations}
+
+    async def users(self, folder, limit, cursor, offset):
+        self.calls.append(("users", folder))
+        return listing(self.lists[folder])
+
+
+def test_sweep_enqueues_openers_and_unanswered_even_if_seen(make_inbox):
+    from backend.badoo_api.inbox.sweep import Sweeper
+
+    async def scenario():
+        inbox = make_inbox()
+        client = SweepClient(
+            matches=[{"user_id": "nova", "name": "Nova"}, {"user_id": "ana"}],
+            conversations=[
+                {"user_id": "ana", "name": "Ana"},
+                {"user_id": "bia", "name": "Bia"},
+                {"user_id": "caio", "name": "Caio"},
+                {"user_id": "duda", "is_deleted": True},
+            ],
+        )
+        client.histories = {
+            "nova": [],
+            "ana": [chat("1", "me"), chat("2", "ana", "e aí?")],
+            "bia": [chat("3", "bia"), chat("4", "me", "respondi")],
+            "caio": [chat("5", "caio", "sumiu?")],
+        }
+        # A mensagem de Ana já tinha sido enfileirada (e o rascunho ignorado).
+        await inbox.mark_seen(["2"], 0)
+        sweeper = Sweeper(client, inbox)
+        sweeper.start(matches=True, unanswered=True, limit=50)
+        await sweeper.task
+        status = sweeper.status()
+        assert status["state"] == "done"
+        assert (status["checked"], status["openers"], status["replies"]) == (4, 1, 2)
+        assert status["skipped"] == 1  # Bia: a última fala é sua
+        assert ("messages", "duda") not in client.calls  # apagada
+
+        jobs = {}
+        while job := await inbox.claim(10**14):
+            jobs[job["person_id"]] = job
+            await inbox.ack(job["person_id"], job["claim_id"])
+        assert set(jobs) == {"nova", "ana", "caio"}
+        assert jobs["nova"]["messages"] == [] and jobs["nova"]["name"] == "Nova"
+        assert [m["id"] for m in jobs["ana"]["messages"]] == ["2"]
+        assert [m["text"] for m in jobs["caio"]["messages"]] == ["sumiu?"]
+
+        # Só aberturas; e uma por vez.
+        sweeper.start(matches=True, unanswered=False, limit=50)
+        with pytest.raises(Exception, match="SWEEP_RUNNING"):
+            sweeper.start(matches=True, unanswered=True, limit=50)
+        await sweeper.task
+        assert (sweeper.status()["openers"], sweeper.status()["replies"]) == (1, 0)
+        await inbox.close()
+
+    run(scenario())
+
+
+def test_sweep_stops_when_client_pauses():
+    from backend.badoo_api.inbox.sweep import Sweeper
+
+    async def scenario():
+        client = SweepClient([], [{"user_id": "ana"}, {"user_id": "bia"}])
+        client.histories = {"ana": [chat("1", "ana")], "bia": [chat("2", "bia")]}
+        inbox = MemoryInbox(DEBOUNCE, MAX_WAIT, LEASE)
+        sweeper = Sweeper(client, inbox)
+        original = client.messages
+
+        async def pause_after_first(person_id, *args, **kwargs):
+            result = await original(person_id, *args, **kwargs)
+            client.paused = type("Paused", (), {"code": "CAPTCHA_REQUIRED"})()
+            return result
+
+        client.messages = pause_after_first
+        sweeper.start(matches=False, unanswered=True, limit=50)
+        await sweeper.task
+        status = sweeper.status()
+        assert status["state"] == "stopped" and status["error"] == "CAPTCHA_REQUIRED"
+        assert status["checked"] == 1
+        with pytest.raises(Exception, match="BADOO_PAUSED"):
+            sweeper.start(matches=False, unanswered=True, limit=50)
+
+    run(scenario())
+
+
+def test_watcher_keeps_opener_job_for_empty_conversation():
+    async def scenario():
+        client, inbox = FakeClient(), MemoryInbox(60, 120, LEASE)
+        watcher = Watcher(client, inbox)
+        await inbox.push("nova", "Nova", [], 0)
+        client.histories["nova"] = []
+        client.updates = [listing([{"user_id": "nova"}])]
+        await watcher.poll_once()
+        assert await inbox.has_pending("nova")
+
+    run(scenario())
+
+
+def test_sweep_route(api):
+    status = api.get("/api/v1/inbox").json()
+    assert status["sweep"]["state"] == "idle"
+    bad = api.post("/api/v1/inbox/sweep", json={"limit": 0})
+    assert bad.status_code == 422

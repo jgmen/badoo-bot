@@ -12,17 +12,41 @@ from backend.badoo_api.inbox.drafts import DraftStore
 from backend.badoo_api.inbox.queue import RedisInbox, now_ms
 
 SKIP = {"sent"}
-CACHES = ("me", "owner:*", "person:*", "persona:*")
+CACHES = ("me", "owner:*", "person:*", "judge:*", "persona:*", "conv:*")
+
+
+async def forget_caches(redis) -> int:
+    """Apaga análises, julgamentos, estratégias e estados de conversa."""
+    removed = 0
+    for pattern in CACHES:
+        keys = [key async for key in redis.scan_iter("badoo:agent:" + pattern)]
+        if keys:
+            removed += await redis.delete(*keys)
+    return removed
+
+
+async def sweep(redis, api, fresh: bool = False, poll: float = 3.0) -> dict:
+    """Pede a varredura ao backend e acompanha até terminar."""
+    import asyncio
+
+    if fresh:
+        print(f"cache das análises apagado ({await forget_caches(redis)} chaves)")
+    status = await api.sweep()
+    while status["state"] == "running":
+        await asyncio.sleep(poll)
+        status = (await api.inbox_status())["sweep"]
+    print(
+        f"varredura {status['state']}: {status['checked']} conferidas, "
+        f"{status['openers']} aberturas, {status['replies']} sem resposta"
+        + (f" (erro: {status['error']})" if status.get("error") else "")
+    )
+    print("O make agent gera os rascunhos, um por vez.")
+    return status
 
 
 async def requeue(redis, redis_url: str, fresh: bool = False) -> None:
     if fresh:
-        removed = 0
-        for pattern in CACHES:
-            keys = [key async for key in redis.scan_iter("badoo:agent:" + pattern)]
-            if keys:
-                removed += await redis.delete(*keys)
-        print(f"cache das análises apagado ({removed} chaves)")
+        print(f"cache das análises apagado ({await forget_caches(redis)} chaves)")
     # Pronto na hora: sem debounce.
     inbox = RedisInbox(redis_url, debounce=0, max_wait=0, lease=600)
     try:

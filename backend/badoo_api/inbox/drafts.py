@@ -124,6 +124,21 @@ class DraftStore:
 
         return await self._update(person_id, draft_id, change)
 
+    async def replace_text(
+        self, person_id: str, draft_id: str, text: str, changes: dict | None = None
+    ) -> dict | None:
+        """Troca o texto do rascunho pendente (ex.: por uma versão do
+        laboratório). A execução pausada continua a mesma; aprovar envia isto."""
+
+        def change(draft: dict, pipe: Any):
+            if draft.get("status") != "pending":
+                return False
+            draft.update(
+                {**(changes or {}), "text": text, "flag": "ok", "reason": None}
+            )
+
+        return await self._update(person_id, draft_id, change)
+
     async def next_decision(self) -> dict | None:
         raw = await self.redis.lpop(self.prefix + "decisions")
         return json.loads(raw) if raw else None

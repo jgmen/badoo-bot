@@ -381,13 +381,15 @@ def test_worker_switches_provider_per_job():
         "gpt-teste",
         "high",
     )
-    # Sem escolha por etapa: estratégia/rascunho no modelo da conversa,
-    # análise/fotos no de visão, todos com o raciocínio padrão.
+    # Sem escolha por etapa: juiz/estratégia/leitor/rascunho no modelo da
+    # conversa, análise/fotos no de visão, todos com o raciocínio padrão.
     stages = deps.stages
     assert deps.profiler.stages is stages
     assert {k: (v.provider, v.model, v.effort) for k, v in stages.items()} == {
         "analysis": ("chatgpt_browser", "gpt-teste", "high"),
+        "judge": ("chatgpt_browser", "gpt-texto", "high"),
         "persona": ("chatgpt_browser", "gpt-texto", "high"),
+        "reader": ("chatgpt_browser", "gpt-texto", "high"),
         "draft": ("chatgpt_browser", "gpt-texto", "high"),
         "images": ("chatgpt_browser", "gpt-teste", "high"),
     }
@@ -408,6 +410,10 @@ def test_worker_switches_provider_per_job():
         None,
         "high",
     )
-    assert (draft.provider, draft.model, draft.vision_model) == ("ollama", "leve", "leve")
+    assert (draft.provider, draft.model, draft.vision_model) == (
+        "ollama",
+        "leve",
+        "leve",
+    )
     assert deps.stages["analysis"].model == "qwen"
     assert (ollama.model, chatgpt.effort) == ("qwen", "high")

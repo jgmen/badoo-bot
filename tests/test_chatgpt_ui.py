@@ -70,12 +70,11 @@ def test_chatgpt_login_and_model_choice_in_agent_tab(server, fake_codex):  # noq
             "https://auth.example/**", lambda route: route.fulfill(body="ok")
         )
         page.goto(server)
-        page.get_by_role("button", name="Conectar conta", exact=True).click()
         page.get_by_label("Chave de acesso ao servidor").fill(TEST_TOKEN)
         page.get_by_role("button", name="Conectar", exact=True).click()
         page.get_by_role("button", name="Agente", exact=True).click()
         page.get_by_role("button", name="Modelo", exact=True).click()
-        page.get_by_label("Provedor").select_option("chatgpt_browser")
+        page.get_by_label("Provedor", exact=True).select_option("chatgpt_browser")
 
         with page.expect_popup() as popup:
             page.get_by_role("button", name="Entrar com o ChatGPT", exact=True).click()
@@ -85,15 +84,15 @@ def test_chatgpt_login_and_model_choice_in_agent_tab(server, fake_codex):  # noq
         page.get_by_text("Conectado ao ChatGPT", exact=True).wait_for(timeout=10000)
         page.get_by_text("Plano plus · d***@example.com").wait_for()
 
-        page.get_by_label("Modelo da conversa").select_option("gpt-teste")
-        effort = page.get_by_label("Raciocínio")
+        page.get_by_label("Modelo da conversa", exact=True).select_option("gpt-teste")
+        effort = page.get_by_label("Raciocínio", exact=True)
         assert [o for o in effort.locator("option").all_inner_texts()] == [
             "Padrão do modelo (baixo)",
             "baixo",
             "alto",
         ]
         effort.select_option("high")
-        vision = page.get_by_label("Modelo de visão (fotos)")
+        vision = page.get_by_label("Modelo de visão (fotos)", exact=True)
         assert (
             "GPT Texto" not in vision.locator("option").all_inner_texts()
         )  # sem imagem
@@ -105,10 +104,32 @@ def test_chatgpt_login_and_model_choice_in_agent_tab(server, fake_codex):  # noq
         assert body == {
             "provider": "chatgpt_browser",
             "chatgpt_model": "gpt-teste",
-            "chatgpt_vision_model": "",
             "chatgpt_effort": "high",
+            "stages": {},
         }
         page.get_by_text("Salvo. Vale a partir do próximo job do agente.").wait_for()
+
+        config_path = Path(os.environ["AGENT_MODELS_FILE"])
+        config = {
+            "stages": {
+                "draft": {
+                    "provider": "chatgpt_browser",
+                    "model": "gpt-teste",
+                    "effort": "low",
+                }
+            }
+        }
+        config_path.write_text(json.dumps(config), encoding="utf-8")
+        reasoning = page.locator('select[aria-label^="Raciocínio:"]')
+        playwright.expect(reasoning).to_have_value("low", timeout=12000)
+        reasoning.select_option("high")
+        with page.expect_response(
+            lambda r: r.request.method == "PUT"
+            and r.url.endswith("/api/v1/agent/settings")
+        ) as saved_stage:
+            page.get_by_role("button", name="Salvar", exact=True).click()
+        assert saved_stage.value.ok
+        assert json.loads(config_path.read_text())["stages"]["draft"]["effort"] == "high"
 
         page.get_by_role("button", name="Sair", exact=True).click()
         page.get_by_role("button", name="Entrar com o ChatGPT", exact=True).wait_for()

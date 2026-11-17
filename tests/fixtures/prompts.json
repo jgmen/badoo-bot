@@ -1,0 +1,71 @@
+{
+  "_leia": "Prompts fictícios para os testes (os reais ficam em .config/badoo_bot).",
+  "LOOKING_FOR": [
+    "Prompt de teste (LOOKING_FOR): O que eu procuro.",
+    "Segunda linha de exemplo."
+  ],
+  "JUDGE_SYSTEM": [
+    "Prompt de teste (JUDGE_SYSTEM): Juiz de perfis.",
+    "Segunda linha de exemplo."
+  ],
+  "READER_SYSTEM": [
+    "Prompt de teste (READER_SYSTEM): Leitor da conversa.",
+    "Segunda linha de exemplo."
+  ],
+  "DRAFT_BASE": [
+    "Prompt de teste (DRAFT_BASE): Regras gerais da resposta.",
+    "Segunda linha de exemplo."
+  ],
+  "PLAYBOOK_ABERTURA": [
+    "Prompt de teste (PLAYBOOK_ABERTURA): Modo abertura.",
+    "Segunda linha de exemplo."
+  ],
+  "PLAYBOOK_RAPPORT": [
+    "Prompt de teste (PLAYBOOK_RAPPORT): Modo rapport.",
+    "Segunda linha de exemplo."
+  ],
+  "PLAYBOOK_FLERTE": [
+    "Prompt de teste (PLAYBOOK_FLERTE): Modo flerte.",
+    "Segunda linha de exemplo."
+  ],
+  "PLAYBOOK_CASUAL_DIRETO": [
+    "Prompt de teste (PLAYBOOK_CASUAL_DIRETO): Modo casual direto.",
+    "Segunda linha de exemplo."
+  ],
+  "PLAYBOOK_SERIO": [
+    "Prompt de teste (PLAYBOOK_SERIO): Modo sério.",
+    "Segunda linha de exemplo."
+  ],
+  "PLAYBOOK_CONVITE": [
+    "Prompt de teste (PLAYBOOK_CONVITE): Modo convite.",
+    "Segunda linha de exemplo."
+  ],
+  "PLAYBOOK_RECUO": [
+    "Prompt de teste (PLAYBOOK_RECUO): Modo recuo.",
+    "Segunda linha de exemplo."
+  ],
+  "PERSONA_SYSTEM": [
+    "Prompt de teste (PERSONA_SYSTEM): Estratégia por pessoa.",
+    "Segunda linha de exemplo."
+  ],
+  "PERSON_SYSTEM": [
+    "Prompt de teste (PERSON_SYSTEM): Análise do match.",
+    "Segunda linha de exemplo."
+  ],
+  "OWNER_SYSTEM": [
+    "Prompt de teste (OWNER_SYSTEM): Análise do seu perfil.",
+    "Segunda linha de exemplo."
+  ],
+  "IMAGE_SYSTEM": [
+    "Prompt de teste (IMAGE_SYSTEM): Fotos recebidas no chat.",
+    "Segunda linha de exemplo."
+  ],
+  "PHOTO_SYSTEM": [
+    "Prompt de teste (PHOTO_SYSTEM): Fotos do perfil (ferramenta).",
+    "Segunda linha de exemplo."
+  ],
+  "PLAYBOOK_RETOMADA": [
+    "Prompt de teste (PLAYBOOK_RETOMADA): Modo retomada.",
+    "Segunda linha de exemplo."
+  ]
+}

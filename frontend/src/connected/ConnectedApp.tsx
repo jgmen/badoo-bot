@@ -8,6 +8,7 @@ import { ProfileCard, Picture, Identity, Details } from './ProfileCard'
 import { Conversation } from './Conversation'
 import { SearchSettingsModal } from './SearchSettings'
 import { AgentPage } from './AgentPage'
+import { AgentActivity } from './AgentActivity'
 import type { Draft } from './agent'
 import { clearCache, invalidateCache, markCacheStale, readCache, sameData, writeCache } from './cache'
 import { useDataTransition } from './useDataTransition'
@@ -305,7 +306,7 @@ function Workspace({ token, onDisconnect }: { token: string; onDisconnect: () =>
   const knownPhotos = page === 'likes' ? ['nearby', 'encounters', 'connections'].flatMap(key => readCache<PeoplePage>(key)?.items ?? []) : []
 
   return <div className={`app-shell real-shell ${page === 'encounters' ? 'real-encounters-shell' : ''}`}>
-    <div className="mode-bar connected"><span><i />Conta conectada</span><button onClick={onDisconnect}>Desconectar</button></div>
+    <div className="mode-bar connected"><span><i />Conta conectada</span><AgentActivity token={token} onOpenAgent={() => { setChat(null); navigate('agent') }} onFinished={reloadDrafts} /><button onClick={onDisconnect}>Desconectar</button></div>
     <header className="topbar">{chat ? <><button className="icon-button" aria-label="Voltar às conexões" onClick={() => setChat(null)}><Icon name="back" /></button><button className="chat-heading" onClick={() => setSelected(chat)}><span className="avatar tiny"><Picture person={chat} /></span><strong>{chat.name}</strong></button></> : <><h1>{navigation.find(item => item.page === page)?.title}</h1><div className="real-topbar-actions"><button className="icon-button" aria-label="Atualizar dados" aria-disabled={loading} onClick={() => { if (!loading) refresh() }}><Icon name="undo" size={22} /></button>{page === 'encounters' && likes && <LikesMeter likes={likes} />}{(page === 'nearby' || page === 'encounters') && <button className="icon-button real-filter-button" aria-label="Filtros de busca" onClick={() => setShowSearch(true)}><Icon name="filter" size={22} /></button>}</div></>}</header>
     <main className={`page-content real-page real-page-${page}`} ref={content} aria-busy={loading} onScroll={event => {
       const context = contexts.current[page]

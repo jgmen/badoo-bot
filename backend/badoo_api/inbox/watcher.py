@@ -218,10 +218,13 @@ class Watcher:
         if not (force or unread or await self.inbox.has_pending(person_id)):
             return
         raw = await self.client.messages(person_id, HISTORY_LIMIT)
-        tail = pending_tail(messages_page(raw, person_id).items)
+        items = messages_page(raw, person_id).items
+        tail = pending_tail(items)
         if not tail:
-            # Já respondida (aqui, no app ou no celular): nada a fazer.
-            await self.inbox.cancel(person_id)
+            # Já respondida (aqui, no app ou no celular): nada a fazer. Conversa
+            # vazia mantém o job de abertura que a varredura possa ter criado.
+            if any(m.own and not m.system for m in items):
+                await self.inbox.cancel(person_id)
             return
         fresh = set(await self.inbox.unseen([m.id for m in tail]))
         new = [m for m in tail if m.id in fresh]

@@ -15,6 +15,9 @@ Semântica (igual nas duas implementações):
   confirma o job que outro já pegou.
 - ``seen`` guarda ids de mensagens já enfileiradas para não repetir após
   reinícios; ``cursor`` guarda o sync_token da folder 56.
+- ``priority`` (nota do juiz do agente, 0 a 10): entre os jobs prontos, o
+  ``claim`` entrega primeiro o de maior prioridade; sem nota vale
+  ``DEFAULT_PRIORITY``. Empate: o pronto há mais tempo.
 
 Tempos em milissegundos epoch.
 """
@@ -29,6 +32,8 @@ import time
 from typing import Any
 
 SEEN_LIMIT = 20_000
+# Prioridade de quem ainda não foi julgado (nota do juiz vai de 0 a 10).
+DEFAULT_PRIORITY = 5
 
 
 def now_ms() -> int:
@@ -71,6 +76,10 @@ class MemoryInbox(BaseInbox):
         self.processing: dict[str, int] = {}
         self.seen: dict[str, int] = {}
         self.cursor: str | None = None
+        self.priority: dict[str, float] = {}
+
+    async def set_priority(self, person_id: str, score: float) -> None:
+        self.priority[person_id] = score
 
     async def push(
         self, person_id: str, name: str | None, messages: list[dict], now: int
@@ -115,9 +124,11 @@ class MemoryInbox(BaseInbox):
                 if deadline <= now:
                     self._requeue(person_id, now)
             ready = sorted(
-                (score, pid) for pid, score in self.pending.items() if score <= now
+                (-self.priority.get(pid, DEFAULT_PRIORITY), score, pid)
+                for pid, score in self.pending.items()
+                if score <= now
             )
-            for _, person_id in ready:
+            for _, _, person_id in ready:
                 if person_id in self.processing:
                     continue
                 del self.pending[person_id]
@@ -268,7 +279,7 @@ return #job.messages
 """
 )
 
-# ARGV: prefix, now, lease_ms, claim_id
+# ARGV: prefix, now, lease_ms, claim_id, default_priority
 _LUA_CLAIM = (
     _LUA_COMMON
     + """
@@ -277,7 +288,18 @@ for _, pid in ipairs(redis.call('ZRANGEBYSCORE', P .. 'processing', '-inf', now)
   requeue(pid, now)
 end
 local ready = redis.call('ZRANGEBYSCORE', P .. 'pending', '-inf', now, 'LIMIT', 0, 100)
-for _, pid in ipairs(ready) do
+-- Maior prioridade primeiro; empate: quem está pronto há mais tempo.
+local ranked = {}
+for i, pid in ipairs(ready) do
+  local score = redis.call('ZSCORE', P .. 'priority', pid)
+  table.insert(ranked, {pid = pid, p = tonumber(score or ARGV[5]), i = i})
+end
+table.sort(ranked, function(a, b)
+  if a.p ~= b.p then return a.p > b.p end
+  return a.i < b.i
+end)
+for _, item in ipairs(ranked) do
+  local pid = item.pid
   if not redis.call('ZSCORE', P .. 'processing', pid) then
     redis.call('ZREM', P .. 'pending', pid)
     local raw = redis.call('GET', P .. 'job:' .. pid)
@@ -371,9 +393,24 @@ class RedisInbox(BaseInbox):
 
     async def claim(self, now: int) -> dict | None:
         raw = await self._claim(
-            args=[self.prefix, now, self.lease_ms, secrets.token_urlsafe(12)]
+            args=[
+                self.prefix,
+                now,
+                self.lease_ms,
+                secrets.token_urlsafe(12),
+                DEFAULT_PRIORITY,
+            ]
         )
-        return json.loads(raw) if raw else None
+        if not raw:
+            return None
+        job = json.loads(raw)
+        # cjson grava a lista vazia (job de abertura) como objeto vazio.
+        if not job.get("messages"):
+            job["messages"] = []
+        return job
+
+    async def set_priority(self, person_id: str, score: float) -> None:
+        await self.redis.zadd(self.prefix + "priority", {person_id: score})
 
     async def ack(self, person_id: str, claim_id: str) -> bool:
         return bool(await self._ack(args=[self.prefix, person_id, claim_id]))

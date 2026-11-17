@@ -14,12 +14,14 @@ import json
 import re
 from typing import Any
 
+from .model_config import STAGES, VISION_STAGES, file_stages, save_file_stages
+
+__all__ = ["AgentStore", "DEFAULTS", "STAGES", "VISION_STAGES"]
+
 PREFIX = "badoo:agent:"
 HOUR_MS = 3_600_000
-# Etapas do agente que podem usar um modelo próprio (``settings["stages"]``).
-# As marcadas como visão recebem fotos.
-STAGES = ("analysis", "persona", "draft", "images")
-VISION_STAGES = ("analysis", "images")
+# Caches por pessoa (``<tipo>:<versão do formato>:<pessoa>:<versão>``).
+PERSON_CACHES = ("person", "judge", "persona")
 
 DEFAULTS: dict[str, Any] = {
     "review_mode": "manual",
@@ -56,13 +58,43 @@ class AgentStore:
             for stage, choice in (result.get("stages") or {}).items()
             if stage in STAGES and choice
         }
+        result["stages"].update(file_stages())
         return result
 
-    async def update(self, changes: dict) -> dict:
-        current = await self.settings()
+    async def update(self, changes: dict, *, stage_edits: dict | None = None) -> dict:
+        # Não copie escolhas do arquivo para Redis: remover uma etapa do JSON
+        # deve revelar a escolha anterior da interface, sem configuração grudada.
+        raw = await self.redis.get(self.prefix + "settings")
+        current = json.loads(raw) if raw else {}
+        if stage_edits:
+            file_saved = save_file_stages(stage_edits)
+            stages = dict(current.get("stages") or {})
+            for stage, selected in stage_edits.items():
+                if file_saved or selected is None:
+                    stages.pop(stage, None)
+                else:
+                    stages[stage] = selected
+            changes = {**changes, "stages": stages}
+        elif "stages" in changes:
+            configured = file_stages()
+            changes = {
+                **changes,
+                "stages": {
+                    **{
+                        key: value
+                        for key, value in changes["stages"].items()
+                        if key not in configured
+                    },
+                    **{
+                        key: value
+                        for key, value in (current.get("stages") or {}).items()
+                        if key in configured
+                    },
+                },
+            }
         current.update({k: v for k, v in changes.items() if k in DEFAULTS})
         await self.redis.set(self.prefix + "settings", json.dumps(current))
-        return current
+        return await self.settings()
 
     # Prompts ---------------------------------------------------------------
 
@@ -92,27 +124,41 @@ class AgentStore:
         if not raw:
             return None
         meta = json.loads(raw)
-        analysis, persona = await self.redis.mget(
-            meta.get("analysis_key") or self.prefix + "-",
-            meta.get("persona_key") or self.prefix + "-",
+        missing = self.prefix + "-"
+        analysis, persona, judge, conversation = await self.redis.mget(
+            meta.get("analysis_key") or missing,
+            meta.get("persona_key") or missing,
+            meta.get("judge_key") or missing,
+            self.prefix + "conv:" + person_id,
         )
         return {
             "person_id": person_id,
             **meta,
             "analysis": json.loads(analysis) if analysis else None,
             "persona": json.loads(persona) if persona else None,
+            "judge": json.loads(judge) if judge else None,
+            "conversation": json.loads(conversation) if conversation else None,
         }
 
     async def forget_person(self, person_id: str) -> bool:
-        """Apaga análise e persona: a próxima mensagem refaz tudo."""
+        """Apaga análise, julgamento, persona e o estado da conversa."""
         raw = await self.redis.hget(self.prefix + "people", person_id)
         if not raw:
             return False
         meta = json.loads(raw)
-        keys = {k for k in (meta.get("analysis_key"), meta.get("persona_key")) if k}
+        keys = {
+            k
+            for k in (
+                meta.get("analysis_key"),
+                meta.get("persona_key"),
+                meta.get("judge_key"),
+            )
+            if k
+        }
+        keys.add(self.prefix + "conv:" + person_id)
         # Todas as versões (outros prompts/modelos), não só a mais recente.
         escaped = re.sub(r"([*?\[\]\\])", r"\\\1", person_id)
-        for kind in ("person", "persona"):
+        for kind in PERSON_CACHES:
             pattern = f"{self.prefix}{kind}:*:{escaped}:*"
             keys.update([key async for key in self.redis.scan_iter(pattern)])
         async with self.redis.pipeline(transaction=True) as pipe:

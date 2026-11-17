@@ -19,6 +19,7 @@ from .features.likes import LikeCounter
 from .features.routes import router
 from .inbox import MemoryInbox, RedisInbox, Watcher
 from .inbox.drafts import DraftStore
+from .inbox.sweep import Sweeper
 from .inbox.agent_routes import router as agent_router
 from .inbox.routes import drafts_router
 from .inbox.routes import router as inbox_router
@@ -59,6 +60,7 @@ def create_app(
         app.state.drafts = DraftStore(redis) if redis is not None else None
         app.state.likes = LikeCounter(redis)
         app.state.watcher = None
+        app.state.sweeper = Sweeper(app.state.badoo, app.state.inbox)
         if configuration.watcher_enabled and configuration.session:
             app.state.watcher = Watcher(
                 app.state.badoo,
@@ -76,6 +78,7 @@ def create_app(
                 login["task"].cancel()
                 with contextlib.suppress(asyncio.CancelledError, Exception):
                     await login["task"]
+            await app.state.sweeper.stop()
             if app.state.watcher:
                 await app.state.watcher.stop()
             await app.state.inbox.close()

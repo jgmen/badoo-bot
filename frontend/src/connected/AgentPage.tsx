@@ -8,9 +8,9 @@ import { LoadingState } from '../components/LoadingState'
 import { readCache, sameData, writeCache } from './cache'
 import { query } from './query'
 import {
-  ago, isRedisMissing, STATUS_LABEL,
+  ago, isRedisMissing, pokeActivity, requestRegen, scopeOf, SCOPES, SCOPE_LABEL, TARGET_LABEL, STATUS_LABEL, MODE_LABEL, VERDICT_LABEL, INTENT_LABEL,
   EFFORT_LABEL, PROVIDER_LABEL, STAGES, effectiveStage, sameStages,
-  type AgentSettings, type StageChoice, type StageId, type ChatGptModel, type ChatGptStatus, type Draft, type LocalModel, type PersonDetail, type PersonSummary, type PromptItem, type RegenRequest, type Version,
+  type AgentSettings, type InboxStatus, type SweepStatus, type StageChoice, type StageId, type ChatGptModel, type ChatGptStatus, type Draft, type LocalModel, type PersonDetail, type PersonSummary, type PromptItem, type RegenRequest, type RegenScope, type RegenTarget, type Version,
 } from './agent'
 
 type Tab = 'drafts' | 'review' | 'model' | 'regen' | 'prompts' | 'people'
@@ -68,7 +68,7 @@ export function AgentPage({ token, pending, onDecided, revision }: {
     {tab === 'drafts' && <DraftsTab token={token} pending={pending} onDecided={onDecided} revision={revision} />}
     {tab === 'review' && <SettingsTab token={token} revision={revision} section="review" />}
     {tab === 'model' && <SettingsTab token={token} revision={revision} section="model" />}
-    {tab === 'regen' && <RegenTab token={token} revision={revision} />}
+    {tab === 'regen' && <RegenTab token={token} revision={revision} pending={pending} onDecided={onDecided} />}
     {tab === 'prompts' && <PromptsTab token={token} revision={revision} />}
     {tab === 'people' && <PeopleTab token={token} revision={revision} />}
   </div>
@@ -81,6 +81,7 @@ function DraftsTab({ token, pending, onDecided, revision }: { token: string; pen
   const visible = (pending ?? []).filter(draft => !done.includes(draft.draft_id))
   return <>
     <p className="real-list-note">O agente lê as conversas novas, monta a persona de cada pessoa e sugere a resposta. Nada é enviado sem a sua aprovação, a menos que o modo automático esteja ligado em Revisão.</p>
+    <SweepPanel token={token} />
     {recent.error && <Problem error={recent.error} />}
     {pending === null && !recent.error && <Loading />}
     {visible.map(draft => <DraftCard key={draft.draft_id} draft={draft} token={token} onDone={() => { setDone(old => [...old, draft.draft_id]); onDecided(); setTimeout(() => setLocal(v => v + 1), 4000) }} />)}
@@ -95,6 +96,46 @@ function DraftsTab({ token, pending, onDecided, revision }: { token: string; pen
   </>
 }
 
+function sweepSummary(s: SweepStatus) {
+  const counts = `${s.checked} conferida${s.checked === 1 ? '' : 's'} · ${s.openers} abertura${s.openers === 1 ? '' : 's'} · ${s.replies} sem resposta`
+  if (s.state === 'running') return `Varrendo… ${counts}`
+  if (s.state === 'done') return `Concluída: ${counts}. O agente gera os rascunhos aos poucos.`
+  if (s.state === 'idle') return null
+  return `Interrompida (${s.error ?? s.state}): ${counts}`
+}
+
+// Varredura: matches sem conversa e conversas em que a última fala é dela.
+function SweepPanel({ token }: { token: string }) {
+  const [status, setStatus] = useState<SweepStatus | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  async function load() {
+    try { setStatus((await request<InboxStatus>('inbox', token)).sweep) } catch { /* sem fila: o painel some */ }
+  }
+  useEffect(() => { void load() }, [token])
+  useEffect(() => {
+    if (status?.state !== 'running') return
+    const timer = window.setInterval(() => { void load() }, 3000)
+    return () => window.clearInterval(timer)
+  }, [status?.state])
+  async function start() {
+    setBusy(true); setError(null)
+    try { setStatus(await post<SweepStatus>('inbox/sweep', token, {})); pokeActivity() }
+    catch (reason) { setError(reason instanceof Error ? reason.message : 'Não foi possível iniciar a varredura.') }
+    finally { setBusy(false) }
+  }
+  if (!status) return null
+  const running = status.state === 'running'
+  const summary = sweepSummary(status)
+  return <section className="agent-sweep" aria-labelledby="agent-sweep-title">
+    <strong id="agent-sweep-title">Matches sem conversa e conversas sem resposta</strong>
+    <p>Confere a barra de matches e as suas conversas, e põe na fila quem você ainda não chamou e quem está esperando resposta sua. Abre o histórico de cada conversa, no ritmo normal do app. Só gera rascunhos.</p>
+    {summary && <p role="status">{summary}</p>}
+    {error && <p className="agent-error" role="alert">{error}</p>}
+    <button type="button" className="primary-button" disabled={busy || running} onClick={start}>{running ? 'Varrendo…' : busy ? 'Iniciando…' : 'Buscar e gerar rascunhos'}</button>
+  </section>
+}
+
 function SettingsTab({ token, revision, section }: { token: string; revision: number; section: 'review' | 'model' }) {
   const settings = useLoad<AgentSettings>('agent/settings', token, revision)
   const [form, setForm] = useState<AgentSettings | null>(null)
@@ -103,8 +144,29 @@ function SettingsTab({ token, revision, section }: { token: string; revision: nu
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   useEffect(() => { if (settings.data) setForm(settings.data) }, [settings.data])
+  const baseline = settings.data
+  const modelKeys = ['provider', 'model', 'vision_model', 'chatgpt_model', 'chatgpt_vision_model', 'chatgpt_effort'] as const
+  const modelChanged = !!form && !!baseline && (modelKeys.some(key => form[key] !== baseline[key]) || !sameStages(form.stages, baseline.stages))
 
-  async function save(changes: Partial<AgentSettings>) {
+  useEffect(() => {
+    if (section !== 'model' || modelChanged || saving) return
+    let active = true
+    function refresh() {
+      if (document.hidden) return
+      void query<AgentSettings>('agent/settings', token, { force: true })
+        .then(data => { if (active) settings.setData(old => sameData(old, data) ? old : data) })
+        .catch(() => { /* A próxima atualização pode recuperar uma falha transitória. */ })
+    }
+    window.addEventListener('focus', refresh)
+    const timer = window.setInterval(refresh, 5000)
+    return () => {
+      active = false
+      window.removeEventListener('focus', refresh)
+      window.clearInterval(timer)
+    }
+  }, [section, modelChanged, saving, token, settings.setData])
+
+  async function save(changes: Partial<Omit<AgentSettings, 'stages'>> & { stages?: Partial<Record<StageId, StageChoice | null>> }) {
     setSaving(true); setMessage(null)
     try {
       const updated = await put<AgentSettings>('agent/settings', token, changes)
@@ -138,20 +200,27 @@ function SettingsTab({ token, revision, section }: { token: string; revision: nu
     </div>
   }
 
-  const changed = settings.data && ((['provider', 'model', 'vision_model', 'chatgpt_model', 'chatgpt_vision_model', 'chatgpt_effort'] as const).some(k => form[k] !== settings.data![k]) || !sameStages(form.stages, settings.data.stages))
   const known = (name: string) => list.some(m => m.name === name)
   const providerSelect = <label><span>Provedor padrão</span><select aria-label="Provedor" value={form.provider} onChange={e => setForm({ ...form, provider: e.target.value })}>
     {form.providers.map(p => <option key={p.id} value={p.id} disabled={!p.available}>{p.label}{p.available ? '' : p.id === 'chatgpt_browser' ? ' (instale o Codex CLI)' : ' (indisponível)'}</option>)}
   </select></label>
-  // Todas as etapas vão juntas: null volta a etapa ao padrão.
-  const stages = Object.fromEntries(STAGES.map(({ id }) => [id, form.stages[id] ?? null]))
+  function saveModels() {
+    if (!form || !baseline) return
+    const stages = Object.fromEntries(STAGES
+      .filter(({ id }) => !sameData(form.stages[id] ?? null, baseline.stages[id] ?? null))
+      .map(({ id }) => [id, form.stages[id] ?? null]))
+    const changes = Object.fromEntries(modelKeys
+      .filter(key => form[key] !== baseline[key])
+      .map(key => [key, form[key] ?? '']))
+    void save({ ...changes, stages })
+  }
   const stagesPanel = <StagesPanel token={token} form={form} setForm={setForm} ollama={models.data} ollamaError={models.error} />
   if (form.provider === 'chatgpt_browser') return <div className="agent-form">
     {providerSelect}
     <ChatGptPanel token={token} form={form} setForm={setForm} />
     {stagesPanel}
     {status}
-    <button className="primary-button" disabled={saving || !changed} onClick={() => save({ provider: form.provider, chatgpt_model: form.chatgpt_model ?? '', chatgpt_vision_model: form.chatgpt_vision_model ?? '', chatgpt_effort: form.chatgpt_effort ?? '', stages } as unknown as Partial<AgentSettings>)}>{saving ? 'Salvando…' : 'Salvar'}</button>
+    <button className="primary-button" disabled={saving || !modelChanged} onClick={saveModels}>{saving ? 'Salvando…' : 'Salvar'}</button>
   </div>
   return <div className="agent-form">
     {providerSelect}
@@ -174,7 +243,7 @@ function SettingsTab({ token, revision, section }: { token: string; revision: nu
     </>}
     {stagesPanel}
     {status}
-    <button className="primary-button" disabled={saving || !changed} onClick={() => save({ provider: form.provider, model: form.model, vision_model: form.vision_model, stages } as unknown as Partial<AgentSettings>)}>{saving ? 'Salvando…' : 'Salvar'}</button>
+    <button className="primary-button" disabled={saving || !modelChanged} onClick={saveModels}>{saving ? 'Salvando…' : 'Salvar'}</button>
   </div>
 }
 
@@ -235,11 +304,12 @@ function StagesPanel({ token, form, setForm, ollama, ollamaError }: {
               set(stage.id, { ...choice, model, effort: choice.effort && next?.efforts.includes(choice.effort) ? choice.effort : null })
             }}>
               <option value="">Padrão do plano{chatgpt?.find(m => m.default) ? ` (${chatgpt.find(m => m.default)!.label})` : ''}</option>
-              {choice.model && chatgpt && !chatgptList.some(m => m.id === choice.model) && <option value={choice.model}>{choice.model} (indisponível)</option>}
+              {choice.model && !chatgptList.some(m => m.id === choice.model) && <option value={choice.model}>{choice.model}{chatgpt ? ' (indisponível)' : ''}</option>}
               {chatgptList.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
             </select></label>
             <label><span>Raciocínio</span><select aria-label={`Raciocínio: ${stage.title}`} value={choice.effort ?? ''} disabled={!chatgpt} onChange={e => set(stage.id, { ...choice, effort: e.target.value || null })}>
               <option value="">Padrão do modelo{selected?.default_effort ? ` (${EFFORT_LABEL[selected.default_effort] ?? selected.default_effort})` : ''}</option>
+              {choice.effort && !selected?.efforts.includes(choice.effort) && <option value={choice.effort}>{EFFORT_LABEL[choice.effort] ?? choice.effort}</option>}
               {(selected?.efforts ?? []).map(effort => <option key={effort} value={effort}>{EFFORT_LABEL[effort] ?? effort}</option>)}
             </select></label>
           </>}
@@ -344,8 +414,11 @@ function PromptsTab({ token, revision }: { token: string; revision: number }) {
   if (prompts.error) return <Problem error={prompts.error} />
   if (!prompts.data) return <Loading />
   return <>
-    <p className="real-list-note">Os textos que guiam o agente. Mudanças valem no próximo job. Editar uma análise ou a estratégia refaz só o que depende dela, na próxima mensagem de cada pessoa.</p>
-    <div className="agent-prompts">{prompts.data.map(item => <PromptEditor key={`${item.key}-${local}`} item={item} token={token} open={open === item.key} onToggle={() => setOpen(open === item.key ? null : item.key)} onSaved={() => setLocal(v => v + 1)} />)}</div>
+    <p className="real-list-note">Os textos que guiam o agente. Mudanças valem no próximo job. O juiz lê o perfil uma vez por pessoa; o leitor lê a conversa a cada mensagem e escolhe o modo (recuo &gt; abertura &gt; convite &gt; casual direto &gt; flerte &gt; sério &gt; rapport); o redator usa as regras gerais mais o texto do modo. Editar uma análise, o juiz ou o que você procura refaz só o que depende disso, na próxima mensagem de cada pessoa.</p>
+    <div className="agent-prompts">{prompts.data.map((item, index) => <div key={`${item.key}-${local}`}>
+      {item.group !== prompts.data![index - 1]?.group && <h3 className="agent-prompt-group">{item.group}</h3>}
+      <PromptEditor item={item} token={token} open={open === item.key} onToggle={() => setOpen(open === item.key ? null : item.key)} onSaved={() => setLocal(v => v + 1)} />
+    </div>)}</div>
   </>
 }
 
@@ -383,6 +456,26 @@ const ANALYSIS_LABELS: Record<string, string> = {
   voz: 'Voz', pontos_em_comum: 'Pontos em comum', assuntos: 'Assuntos', abordagem: 'Abordagem', limites: 'Limites',
 }
 
+const JUDGE_LABELS: Record<string, string> = {
+  leitura_seca: 'A real', intencao_declarada: 'Intenção declarada', evidencia: 'Evidência', compatibilidade: 'Compatibilidade (0-10)',
+  vale_investir: 'Vale investir?', risco_de_enrolacao: 'Risco de enrolação', sinais_de_enrolacao: 'Sinais de enrolação',
+  melhor_abertura: 'Melhor abertura', ganchos: 'Ganchos',
+}
+
+const CONVERSATION_LABELS: Record<string, string> = {
+  mode: 'Modo atual', resumo: 'Momento', intencao: 'Intenção mostrada', intencao_evidencia: 'Evidência', clima: 'Clima',
+  reciprocidade: 'Reciprocidade', fase: 'Fase', pergunta_pendente: 'Pergunta dela sem resposta', convite_pendente: 'Convite seu sem resposta',
+  fatos_do_match: 'O que ela já contou', assuntos_encerrados: 'Assuntos encerrados', objetivo_proximo: 'Próximo objetivo',
+}
+
+function readable(key: string, value: unknown) {
+  if (typeof value !== 'string') return value
+  if (key === 'vale_investir') return VERDICT_LABEL[value] ?? value
+  if (key === 'mode') return MODE_LABEL[value] ?? value
+  if (key === 'intencao' || key === 'intencao_declarada') return INTENT_LABEL[value] ?? value
+  return value
+}
+
 function Value({ value }: { value: unknown }) {
   if (value == null || value === '') return <p className="real-muted">—</p>
   if (Array.isArray(value)) {
@@ -397,9 +490,15 @@ function Value({ value }: { value: unknown }) {
   return <p>{String(value)}</p>
 }
 
-function Fields({ data }: { data: Record<string, unknown> }) {
-  const keys = Object.keys(ANALYSIS_LABELS).filter(k => k in data)
-  return <dl className="agent-fields">{keys.map(k => <div key={k}><dt>{ANALYSIS_LABELS[k]}</dt><dd><Value value={data[k]} /></dd></div>)}</dl>
+function Fields({ data, labels = ANALYSIS_LABELS }: { data: Record<string, unknown>; labels?: Record<string, string> }) {
+  const keys = Object.keys(labels).filter(k => k in data)
+  return <dl className="agent-fields">{keys.map(k => <div key={k}><dt>{labels[k]}</dt><dd><Value value={readable(k, data[k])} /></dd></div>)}</dl>
+}
+
+function Score({ person }: { person: PersonSummary }) {
+  if (person.score == null) return null
+  const tone = person.score >= 7 ? 'high' : person.score <= 3 ? 'low' : ''
+  return <b className={`agent-score ${tone}`} title={person.verdict ? VERDICT_LABEL[person.verdict] ?? person.verdict : undefined}>{person.score}<small>/10</small></b>
 }
 
 function generationLabel(v: { provider: string | null; model: string | null; effort: string | null }) {
@@ -416,99 +515,130 @@ function personaLabel(stages: Partial<Record<StageId, StageChoice>> | null | und
   return label === draft ? null : label
 }
 
-function RegenTab({ token, revision }: { token: string; revision: number }) {
+function RegenTab({ token, revision, pending, onDecided }: { token: string; revision: number; pending: Draft[] | null; onDecided: () => void }) {
   const [local, setLocal] = useState(0)
   const settings = useLoad<AgentSettings>('agent/settings', token, revision + local)
   const people = useLoad<PersonSummary[]>('agent/people', token, revision + local)
-  const [pending, setPending] = useState<RegenRequest[]>([])
+  const [queue, setQueue] = useState<RegenRequest[]>([])
   const [selected, setSelected] = useState<string[]>([])
-  const [fresh, setFresh] = useState(false)
+  const [scope, setScope] = useState<RegenScope>('draft')
+  const [target, setTarget] = useState<RegenTarget>('preview')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [note, setNote] = useState<string | null>(null)
   const [open, setOpen] = useState<PersonSummary | null>(null)
   const [finished, setFinished] = useState(0)
-  const pendingCount = useRef(0)
+  const queueCount = useRef(0)
 
-  async function loadPending() {
+  async function loadQueue() {
     try {
       const next = await request<RegenRequest[]>('agent/regenerate', token)
-      // Algum pedido saiu da fila: recarrega as versões abertas.
-      if (next.length < pendingCount.current) setFinished(v => v + 1)
-      pendingCount.current = next.length
-      setPending(next)
+      // Algum pedido saiu da fila: recarrega versões e rascunhos.
+      if (next.length < queueCount.current) { setFinished(v => v + 1); onDecided() }
+      queueCount.current = next.length
+      setQueue(next)
     } catch { /* a aba mostra o erro das ações */ }
   }
-  useEffect(() => { void loadPending() }, [token])
+  useEffect(() => { void loadQueue() }, [token])
   useEffect(() => {
-    if (!pending.length) return
-    const timer = window.setInterval(() => { void loadPending() }, 3000)
+    if (!queue.length) return
+    const timer = window.setInterval(() => { void loadQueue() }, 3000)
     return () => window.clearInterval(timer)
-  }, [pending.length])
+  }, [queue.length])
 
-  async function regenerate(ids: string[]) {
-    setBusy(true); setError(null)
+  async function regenerate(ids: string[], chosenScope = scope, chosenTarget = target) {
+    setBusy(true); setError(null); setNote(null)
     try {
-      await post<RegenRequest[]>('agent/regenerate', token, { person_ids: ids, fresh })
-      setSelected([]); await loadPending()
+      await requestRegen(token, ids, chosenScope, chosenTarget)
+      setSelected(old => old.filter(id => !ids.includes(id)))
+      setNote(`${ids.length === 1 ? 'Pedido enviado' : `${ids.length} pedidos enviados`}: ${SCOPE_LABEL[chosenScope]}, ${TARGET_LABEL[chosenTarget]}. Acompanhe no indicador do topo.`)
+      await loadQueue()
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Não foi possível pedir a prévia.')
+      setError(reason instanceof Error ? reason.message : 'Não foi possível pedir a regeração.')
     } finally { setBusy(false) }
   }
   async function cancel(id: string) {
     try { await del('agent/regenerate/' + encodeURIComponent(id), token) } catch { /* já começou */ }
-    await loadPending()
+    pokeActivity()
+    await loadQueue()
   }
 
   if (people.error || settings.error) return <><Problem error={(people.error ?? settings.error)!} /><button className="outline-button real-more" onClick={() => setLocal(v => v + 1)}>Tentar novamente</button></>
   if (!people.data || !settings.data) return <Loading />
   const list = people.data
-  const queuedFor = (id: string) => pending.find(r => r.person_id === id)
+  const queuedFor = (id: string) => queue.find(r => r.person_id === id)
+  const draftFor = (id: string) => pending?.find(d => d.person_id === id) ?? null
   const toggle = (id: string) => setSelected(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id])
   const all = list.length > 0 && selected.length === list.length
   const draftLabel = generationLabel(effectiveStage(settings.data, 'draft'))
-  const strategyLabel = personaLabel({ persona: effectiveStage(settings.data, 'persona') }, draftLabel)
+  const chosen = SCOPES.find(s => s.id === scope)!
+  const summary = `${SCOPE_LABEL[scope]} · ${TARGET_LABEL[target]}`
 
   return <div className="agent-regen">
-    <div className="agent-regen-head">
-      <p><strong>Gera de novo com o modelo atual</strong><span>{strategyLabel ? `Respostas: ${draftLabel} · Estratégia: ${strategyLabel}` : draftLabel}</span></p>
-      <p className="real-muted">Cada prévia refaz o rascunho da última conversa da pessoa e guarda o resultado ao lado das versões anteriores para comparar. Prévias nunca vão para aprovação nem são enviadas, nem no modo automático. Troque o modelo na aba Modelo. O agente precisa estar rodando (<code>make agent</code>).</p>
-      <label className="agent-regen-fresh"><input type="checkbox" checked={fresh} onChange={e => setFresh(e.target.checked)} /><span>Refazer a análise e a persona do zero<small>Sem isso, só é refeito o que mudou de modelo ou prompt.</small></span></label>
-    </div>
-    {error && <p className="agent-save-note error" role="alert">{error}</p>}
-    {pending.length > 0 && <div className="agent-regen-queue" role="status">
-      <strong>{pending.length} prévia{pending.length === 1 ? '' : 's'} na fila</strong>
-      {pending.map(r => <span key={r.request_id}>{list.find(p => p.person_id === r.person_id)?.name ?? 'Pessoa'} · {r.state === 'running' ? 'gerando…' : 'na fila'}{r.fresh ? ' · do zero' : ''}
-        {r.state === 'queued' && <button type="button" onClick={() => cancel(r.request_id)} aria-label="Cancelar prévia">Cancelar</button>}</span>)}
-    </div>}
-    {!list.length && <div className="real-empty"><Icon name="person" size={32} /><p>Ninguém analisado ainda. As prévias usam as conversas que já viraram rascunho.</p></div>}
-    {list.length > 0 && <>
-      <div className="agent-regen-bulk">
-        <label><input type="checkbox" checked={all} onChange={() => setSelected(all ? [] : list.map(p => p.person_id))} /> Selecionar todos</label>
-        <button type="button" className="primary-button" disabled={busy || !selected.length} onClick={() => regenerate(selected)}>{busy ? 'Pedindo…' : `Regerar selecionados (${selected.length})`}</button>
+    <section className="agent-regen-options" aria-labelledby="regen-scope-title">
+      <h3 id="regen-scope-title" className="agent-regen-step"><b>1</b>O que refazer</h3>
+      <div className="agent-scope-list" role="radiogroup" aria-labelledby="regen-scope-title">{SCOPES.map(item => <label key={item.id} className={`agent-scope ${scope === item.id ? 'on' : ''}`}>
+        <input type="radio" name="regen-scope" value={item.id} checked={scope === item.id} onChange={() => setScope(item.id)} />
+        <span><strong>{item.title}</strong><small>{item.hint}</small></span>
+        <em>{item.cost}</em>
+      </label>)}</div>
+
+      <h3 id="regen-target-title" className="agent-regen-step"><b>2</b>O que fazer com o resultado</h3>
+      <div className="agent-target-list" role="radiogroup" aria-labelledby="regen-target-title">
+        <label className={`agent-scope ${target === 'preview' ? 'on' : ''}`}><input type="radio" name="regen-target" checked={target === 'preview'} onChange={() => setTarget('preview')} /><span><strong>Prévia para comparar</strong><small>Fica nas versões da pessoa, ao lado das anteriores. Não vai para aprovação e nunca é enviada. Dá para usar no rascunho depois.</small></span></label>
+        <label className={`agent-scope ${target === 'draft' ? 'on' : ''}`}><input type="radio" name="regen-target" checked={target === 'draft'} onChange={() => setTarget('draft')} /><span><strong>Novo rascunho para aprovar</strong><small>Substitui o rascunho pendente da pessoa e espera a sua aprovação, mesmo no modo automático.</small></span></label>
       </div>
-      <div className="agent-people">{list.map(person => {
+      <p className="agent-regen-model">Modelo das respostas: <strong>{draftLabel}</strong>. Troque na aba Modelo. Usa as mensagens do último rascunho de cada pessoa; o agente precisa estar rodando.</p>
+    </section>
+
+    <h3 id="regen-people-title" className="agent-regen-step"><b>3</b>Para quem</h3>
+    {queue.length > 0 && <div className="agent-regen-queue" role="status">
+      <strong>{queue.length} pedido{queue.length === 1 ? '' : 's'} na fila</strong>
+      {queue.map(r => <span key={r.request_id}>{list.find(p => p.person_id === r.person_id)?.name ?? 'Pessoa'} · {scopeOf(r) ? SCOPE_LABEL[scopeOf(r)!] : 'padrão'} · {TARGET_LABEL[r.target ?? 'preview']} · {r.state === 'running' ? 'gerando…' : 'na fila'}
+        {r.state === 'queued' && <button type="button" onClick={() => cancel(r.request_id)} aria-label="Cancelar pedido">Cancelar</button>}</span>)}
+    </div>}
+    {!list.length && <div className="real-empty"><Icon name="person" size={32} /><p>Ninguém analisado ainda. A regeração usa as conversas que já viraram rascunho.</p></div>}
+    {list.length > 0 && <>
+      <label className="agent-regen-all"><input type="checkbox" checked={all} onChange={() => setSelected(all ? [] : list.map(p => p.person_id))} /> Selecionar todos</label>
+      <div className="agent-people" aria-labelledby="regen-people-title">{list.map(person => {
         const queued = queuedFor(person.person_id)
-        return <div key={person.person_id} className="agent-regen-row">
-          <input type="checkbox" aria-label={`Selecionar ${person.name ?? 'pessoa'}`} checked={selected.includes(person.person_id)} onChange={() => toggle(person.person_id)} />
-          <button type="button" className="agent-person" onClick={() => setOpen(person)}>
-            <span className="avatar medium"><RemoteImage url={person.photo_url} label={`Foto de ${person.name ?? 'pessoa'}`} /></span>
-            <span><strong>{person.name || 'Sem nome'}</strong><small>{person.summary || 'Sem estratégia registrada'}</small><em>{queued ? (queued.state === 'running' ? 'gerando prévia…' : 'prévia na fila') : `ver versões · ${ago(person.updated_at)}`}</em></span>
-          </button>
-          <button type="button" className="outline-button" disabled={busy || !!queued} onClick={() => regenerate([person.person_id])}>Regerar</button>
+        const draft = draftFor(person.person_id)
+        const name = person.name || 'pessoa'
+        return <div key={person.person_id} className={`agent-regen-row ${selected.includes(person.person_id) ? 'on' : ''}`}>
+          <input type="checkbox" aria-label={`Selecionar ${name}`} checked={selected.includes(person.person_id)} onChange={() => toggle(person.person_id)} />
+          <span className="avatar medium"><RemoteImage url={person.photo_url} label={`Foto de ${name}`} /></span>
+          <span className="agent-regen-person">
+            <strong>{person.name || 'Sem nome'}</strong>
+            <small>{draft ? <>Rascunho pendente: “{draft.text || 'sem texto'}”</> : person.summary || 'Sem rascunho pendente'}</small>
+            <em>{queued ? `${TARGET_LABEL[queued.target ?? 'preview']} ${queued.state === 'running' ? 'sendo gerado…' : 'na fila'}` : `atualizado ${ago(person.updated_at)}`}</em>
+          </span>
+          <span className="agent-regen-actions">
+            <button type="button" className="outline-button" onClick={() => setOpen(person)} aria-label={`Versões de ${name}`}>Versões</button>
+            <button type="button" className="agent-send" disabled={busy || !!queued} onClick={() => regenerate([person.person_id])} aria-label={`Regerar ${name}: ${summary}`}>Regerar</button>
+          </span>
         </div>
       })}</div>
     </>}
-    {open && <VersionsModal token={token} person={open} refresh={finished} queued={!!queuedFor(open.person_id)} busy={busy}
+    {error && <p className="agent-save-note error" role="alert">{error}</p>}
+    {note && <p className="agent-save-note ok" role="status">{note}</p>}
+    {list.length > 0 && <div className="agent-regen-bar">
+      <span><strong>{selected.length ? `${selected.length} selecionada${selected.length === 1 ? '' : 's'}` : 'Ninguém selecionado'}</strong><small>{chosen.title} · {target === 'preview' ? 'prévia' : 'novo rascunho'} · {chosen.cost}{selected.length > 1 ? ' por pessoa' : ''}</small></span>
+      <button type="button" className="primary-button" disabled={busy || !selected.length} onClick={() => regenerate(selected)}>{busy ? 'Pedindo…' : 'Regerar selecionados'}</button>
+    </div>}
+    {open && <VersionsModal token={token} person={open} refresh={finished} queued={!!queuedFor(open.person_id)} busy={busy} summary={summary}
+      pendingDraft={draftFor(open.person_id)} onReplaced={onDecided}
       onRegenerate={() => regenerate([open.person_id])} onClose={() => { setOpen(null); setLocal(v => v + 1) }} />}
   </div>
 }
 
-function VersionsModal({ token, person, refresh, queued, busy, onRegenerate, onClose }: {
-  token: string; person: PersonSummary; refresh: number; queued: boolean; busy: boolean; onRegenerate: () => void; onClose: () => void
+function VersionsModal({ token, person, refresh, queued, busy, summary, pendingDraft, onReplaced, onRegenerate, onClose }: {
+  token: string; person: PersonSummary; refresh: number; queued: boolean; busy: boolean; summary: string
+  pendingDraft: Draft | null; onReplaced: () => void; onRegenerate: () => void; onClose: () => void
 }) {
   const [versions, setVersions] = useState<Version[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [clearing, setClearing] = useState(false)
+  const [used, setUsed] = useState<string | null>(null)
   const path = `agent/people/${encodeURIComponent(person.person_id)}/versions`
   useEffect(() => {
     request<Version[]>(path, token).then(setVersions).catch(reason => setError(reason instanceof Error ? reason.message : 'Falha ao carregar.'))
@@ -520,42 +650,68 @@ function VersionsModal({ token, person, refresh, queued, busy, onRegenerate, onC
     catch (reason) { setError(reason instanceof Error ? reason.message : 'Não foi possível limpar o histórico.') }
     finally { setClearing(false) }
   }
+  async function use(version: Version) {
+    if (!pendingDraft || !version.text) return
+    setError(null)
+    try {
+      await post('drafts/replace', token, { person_id: person.person_id, draft_id: pendingDraft.draft_id, text: version.text, why: version.why ?? undefined, mode: version.mode ?? undefined })
+      setUsed(version.version_id); onReplaced(); pokeActivity()
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Não foi possível usar esta versão.') }
+  }
+  const current = pendingDraft?.text?.trim()
   return <Modal title={`Versões · ${person.name ?? 'pessoa'}`} onClose={onClose} className="agent-versions-modal">
+    {pendingDraft && <p className="agent-versions-pending"><strong>Rascunho pendente:</strong> “{pendingDraft.text || 'sem texto'}”</p>}
     <div className="agent-versions-actions">
-      <button type="button" className="primary-button" disabled={busy || queued} onClick={onRegenerate}>{queued ? 'Prévia na fila…' : 'Regerar com o modelo atual'}</button>
+      <button type="button" className="primary-button" disabled={busy || queued} onClick={onRegenerate}>{queued ? 'Pedido na fila…' : `Regerar: ${summary}`}</button>
       {!!versions?.length && <button type="button" className="outline-button" disabled={clearing} onClick={clear}>{clearing ? 'Limpando…' : 'Limpar histórico'}</button>}
     </div>
     {error && <p className="agent-save-note error" role="alert">{error}</p>}
     {!versions && !error && <Loading />}
     {versions?.length === 0 && <p className="real-muted">Nenhuma versão registrada ainda. As próximas gerações desta pessoa aparecem aqui.</p>}
-    <div className="agent-versions">{versions?.map(v => <article key={v.version_id} className={`agent-version ${v.error ? 'failed' : ''}`}>
-      <header>
-        <span className={`agent-version-kind ${v.kind}`}>{v.kind === 'draft' ? 'Rascunho' : 'Prévia'}</span>
-        <strong>{generationLabel(v)}</strong>
-        <small>{ago(v.created_at)}{v.duration_ms != null ? ` · ${(v.duration_ms / 1000).toFixed(1)} s` : ''}</small>
-        {personaLabel(v.stages, generationLabel(v)) && <small className="agent-version-stage">Estratégia: {personaLabel(v.stages, generationLabel(v))}</small>}
-      </header>
-      {v.error ? <p className="agent-error">Falhou: {v.error}</p> : <p className="agent-version-text">{v.text || <em>(sem texto)</em>}</p>}
-      {v.flag && v.flag !== 'ok' && <p className="agent-flag"><Icon name="info" size={14} />{v.reason || v.flag}</p>}
-      {(v.persona || v.approach || v.voice) && <details><summary>Estratégia usada</summary>
-        <dl className="agent-fields">{v.persona && <div><dt>Resumo</dt><dd>{v.persona}</dd></div>}{v.approach && <div><dt>Abordagem</dt><dd>{v.approach}</dd></div>}{v.voice && <div><dt>Voz</dt><dd>{v.voice}</dd></div>}</dl>
-      </details>}
-    </article>)}</div>
+    <div className="agent-versions">{versions?.map(v => {
+      const isCurrent = !!current && v.text?.trim() === current
+      const regen = scopeOf(v)
+      return <article key={v.version_id} className={`agent-version ${v.error ? 'failed' : ''}`}>
+        <header>
+          <span className={`agent-version-kind ${v.kind}`}>{v.kind === 'draft' ? 'Rascunho' : 'Prévia'}</span>
+          <strong>{generationLabel(v)}</strong>
+          <small>{ago(v.created_at)}{v.duration_ms != null ? ` · ${(v.duration_ms / 1000).toFixed(1)} s` : ''}</small>
+          {regen && <small className="agent-version-stage">Refeito: {SCOPE_LABEL[regen]}</small>}
+          {personaLabel(v.stages, generationLabel(v)) && <small className="agent-version-stage">Estratégia: {personaLabel(v.stages, generationLabel(v))}</small>}
+        </header>
+        {v.mode && <div className="agent-reading"><span className={`agent-chip mode-${v.mode}`} title={v.mode_reason ?? undefined}>{MODE_LABEL[v.mode] ?? v.mode}</span></div>}
+        {v.error ? <p className="agent-error">Falhou: {v.error}</p> : <p className="agent-version-text">{v.text || <em>(sem texto)</em>}</p>}
+        {v.why && <p className="agent-why"><strong>Por quê:</strong> {v.why}</p>}
+        {v.flag && v.flag !== 'ok' && <p className="agent-flag"><Icon name="info" size={14} />{v.reason || v.flag}</p>}
+        {(v.persona || v.approach || v.voice) && <details><summary>Estratégia usada</summary>
+          <dl className="agent-fields">{v.persona && <div><dt>Resumo</dt><dd>{v.persona}</dd></div>}{v.approach && <div><dt>Abordagem</dt><dd>{v.approach}</dd></div>}{v.voice && <div><dt>Voz</dt><dd>{v.voice}</dd></div>}</dl>
+        </details>}
+        {pendingDraft && v.text && !v.error && <div className="agent-version-use">{isCurrent || used === v.version_id
+          ? <span className="agent-chip verdict-sim">No rascunho pendente</span>
+          : <button type="button" className="outline-button" onClick={() => use(v)}>Usar no rascunho</button>}</div>}
+      </article>
+    })}</div>
   </Modal>
 }
 
 function PeopleTab({ token, revision }: { token: string; revision: number }) {
   const [local, setLocal] = useState(0)
-  const people = useLoad<PersonSummary[]>('agent/people', token, revision + local)
+  const [order, setOrder] = useState<'recent' | 'score'>('recent')
+  const people = useLoad<PersonSummary[]>(order === 'score' ? 'agent/people?order=score' : 'agent/people', token, revision + local)
   const [open, setOpen] = useState<PersonSummary | null>(null)
   if (people.error) return <Problem error={people.error} />
   if (!people.data) return <Loading />
   return <>
-    <p className="real-list-note">Cada pessoa com quem o agente conversou: a leitura do perfil e a estratégia que ele usa. Apagar faz o agente refazer tudo na próxima mensagem dela.</p>
+    <p className="real-list-note">Cada pessoa com quem o agente conversou: o que o juiz achou, a leitura da conversa e a estratégia. A nota do juiz também decide quem é respondido primeiro quando várias conversas chegam juntas. Apagar faz o agente refazer tudo na próxima mensagem dela.</p>
+    <div className="agent-people-order" role="group" aria-label="Ordenar pessoas">
+      <button type="button" className={order === 'recent' ? 'on' : ''} aria-pressed={order === 'recent'} onClick={() => setOrder('recent')}>Mais recentes</button>
+      <button type="button" className={order === 'score' ? 'on' : ''} aria-pressed={order === 'score'} onClick={() => setOrder('score')}>Maior nota do juiz</button>
+    </div>
     {!people.data.length && <div className="real-empty"><Icon name="person" size={32} /><p>Ninguém analisado ainda.</p></div>}
     <div className="agent-people">{people.data.map(person => <button key={person.person_id} className="agent-person" onClick={() => setOpen(person)}>
       <span className="avatar medium"><RemoteImage url={person.photo_url} label={`Foto de ${person.name ?? 'pessoa'}`} /></span>
-      <span><strong>{person.name || 'Sem nome'}</strong><small>{person.summary || 'Sem estratégia registrada'}</small><em>{ago(person.updated_at)}{person.model ? ` · ${person.model}` : ''}</em></span>
+      <span><strong>{person.name || 'Sem nome'}</strong><small>{person.summary || 'Sem estratégia registrada'}</small><em>{ago(person.updated_at)}{person.intent ? ` · busca ${INTENT_LABEL[person.intent] ?? person.intent}` : ''}{person.verdict ? ` · ${VERDICT_LABEL[person.verdict] ?? person.verdict}` : ''}{person.model ? ` · ${person.model}` : ''}</em></span>
+      <Score person={person} />
     </button>)}</div>
     {open && <PersonModal token={token} person={open} onClose={() => setOpen(null)} onForgotten={() => { setOpen(null); setLocal(v => v + 1) }} />}
   </>
@@ -575,6 +731,10 @@ function PersonModal({ token, person, onClose, onForgotten }: { token: string; p
     {detail.error && <Problem error={detail.error} />}
     {detail.loading && !detail.data && <Loading />}
     {detail.data && <>
+      <h3 className="agent-section-title">Juiz</h3>
+      {detail.data.judge ? <Fields data={detail.data.judge} labels={JUDGE_LABELS} /> : <p className="real-muted">Ainda não julgada.</p>}
+      <h3 className="agent-section-title">Conversa</h3>
+      {detail.data.conversation ? <Fields data={detail.data.conversation} labels={CONVERSATION_LABELS} /> : <p className="real-muted">Ainda não lida.</p>}
       <h3 className="agent-section-title">Estratégia</h3>
       {detail.data.persona ? <Fields data={detail.data.persona} /> : <p className="real-muted">Ainda não gerada.</p>}
       <h3 className="agent-section-title">Leitura do perfil</h3>

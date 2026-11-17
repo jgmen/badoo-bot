@@ -84,6 +84,14 @@ class LocalApi:
             json={"person_id": person_id, "claim_id": claim_id, "retry_in": retry_in},
         )
 
+    async def sweep(self) -> dict:
+        return await self.request("POST", "/inbox/sweep", json={})
+
+    async def set_priority(self, person_id: str, score: float) -> None:
+        await self.request(
+            "POST", "/inbox/priority", json={"person_id": person_id, "score": score}
+        )
+
 
 def setup_problems(status: dict) -> list[str]:
     """Configurações do backend que impedem o agente de receber conversas."""

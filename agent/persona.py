@@ -85,13 +85,13 @@ class Profiler:
         self.settings = settings
         self.prefix = prefix
         self.overrides: dict[str, str] = {}
-        self.defaults = prompts.defaults()
         # Modelo por etapa (montado pelo worker); sem ele, usa ``llm``.
         self.stages: dict[str, Any] = {}
 
     def p(self, key: str) -> str:
         """Prompt em uso: o editado no frontend ou o padrão."""
-        return self.overrides.get(key) or self.defaults[key]
+        # Padrões relidos do arquivo privado quando ele muda.
+        return self.overrides.get(key) or prompts.defaults()[key]
 
     def llm_for(self, stage: str) -> Any:
         return self.stages.get(stage) or self.llm
@@ -202,6 +202,107 @@ class Profiler:
         )
         key = f"persona:v5:{person_id}:{version}"
         return await self.cached(key, build), self.prefix + key
+
+    def looking_for(self) -> str | None:
+        """O que o dono procura; None enquanto ele não preencheu."""
+        text = self.p("LOOKING_FOR").strip()
+        return text or None
+
+    async def judge(
+        self,
+        person_id: str,
+        profile: dict,
+        person: dict,
+        person_version: str,
+        owner: dict,
+        owner_version: str,
+    ) -> tuple[dict, str]:
+        """Julgamento do match (intenção, compatibilidade, se vale investir)."""
+        looking_for = self.looking_for()
+
+        async def build():
+            prompt = (
+                "O QUE O DONO PROCURA\n"
+                f"{looking_for or '(não preenchido)'}\n\n"
+                "DONO DA CONTA\n"
+                f"Resumo: {owner['resumo']}\n"
+                f"Fatos:\n{bullet(owner['fatos'])}\n\n"
+                "PERFIL DO MATCH\n"
+                f"{profile_text(profile)}\n\n"
+                "ANÁLISE DO MATCH\n"
+                f"Resumo: {person['resumo']}\n"
+                f"Busca (declarada): {person.get('intencao') or 'não informado'}\n"
+                f"Tom: {person.get('tom') or '-'}\n"
+                f"Interesses:\n{bullet(person['interesses'])}\n"
+                f"Estilo de vida:\n{bullet(person['estilo_de_vida'])}\n"
+                f"Ganchos:\n{bullet(person['ganchos'])}\n"
+                f"Evitar:\n{bullet(person['evitar'])}\n"
+                f"Humor: {person.get('humor') or 'não evidente'}\n"
+                f"O que engaja:\n{bullet(person.get('o_que_engaja', []))}\n"
+                f"O que afasta:\n{bullet(person.get('o_que_afasta', []))}"
+            )
+            result = await self.llm_for("judge").structured(
+                self.p("JUDGE_SYSTEM"),
+                prompt,
+                prompts.JUDGE_SCHEMA,
+                temperature=0.3,
+            )
+            result["compatibilidade"] = max(
+                0, min(10, int(result.get("compatibilidade") or 0))
+            )
+            return result
+
+        version = self.version(
+            "JUDGE_SYSTEM",
+            "judge",
+            False,
+            looking_for or "-",
+            owner_version,
+            person_version,
+        )
+        key = f"judge:v1:{person_id}:{version}"
+        return await self.cached(key, build), self.prefix + key
+
+    def conversation_key(self, person_id: str) -> str:
+        return f"{self.prefix}conv:{person_id}"
+
+    async def conversation_state(self, person_id: str) -> dict | None:
+        raw = await self.redis.get(self.conversation_key(person_id))
+        return json.loads(raw) if raw else None
+
+    async def save_conversation_state(self, person_id: str, state: dict) -> None:
+        await self.redis.set(
+            self.conversation_key(person_id),
+            json.dumps(state, ensure_ascii=False),
+            ex=TTL,
+        )
+
+    async def read(
+        self, previous: dict | None, transcript: str, judge: dict | None
+    ) -> dict:
+        """Estado da conversa (clima, reciprocidade, fase...) pelo leitor."""
+        if previous:
+            kept = {
+                k: previous.get(k)
+                for k in ("fatos_do_match", "assuntos_encerrados", "intencao", "fase")
+            }
+            before = json.dumps(kept, ensure_ascii=False)
+        else:
+            before = "nenhum (primeira leitura)"
+        declared = "não avaliada"
+        if judge:
+            declared = (
+                f"{judge.get('intencao_declarada')} "
+                f"({judge.get('evidencia') or 'sem evidência'})"
+            )
+        prompt = (
+            f"ESTADO ANTERIOR\n{before}\n\n"
+            f"INTENÇÃO DECLARADA NO PERFIL DO MATCH\n{declared}\n\n"
+            f"CONVERSA (mais antiga primeiro)\n{transcript}"
+        )
+        return await self.llm_for("reader").structured(
+            self.p("READER_SYSTEM"), prompt, prompts.READER_SCHEMA, temperature=0.2
+        )
 
     async def describe(self, key: str, url: str, prompt_key: str) -> str | None:
         """Descrição curta de uma imagem (mensagem recebida ou foto de perfil)."""

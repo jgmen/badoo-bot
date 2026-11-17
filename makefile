@@ -3,7 +3,7 @@ NPM ?= npm
 PYTHON_PATHS = backend agent tests docs/api/scripts frontend/tests
 .DEFAULT_GOAL := run
 
-.PHONY: connect redis agent review requeue run api build serve test test-ui test-connected lint format
+.PHONY: connect redis agent review requeue sweep run api build serve test test-ui test-connected lint format
 
 connect:
 	$(PYTHON) -m backend.badoo_api.connect
@@ -28,6 +28,11 @@ review:
 # make requeue FRESH=1 também apaga o cache das análises e personas.
 requeue:
 	$(PYTHON) -m agent requeue $(if $(FRESH),--fresh)
+
+# Matches sem conversa e conversas sem resposta viram jobs (precisa do make api
+# e do make agent rodando). make sweep FRESH=1 refaz análises e julgamentos.
+sweep:
+	$(PYTHON) -m agent sweep $(if $(FRESH),--fresh)
 
 # Frontend: demonstração e conexão opcional com a API local.
 run:

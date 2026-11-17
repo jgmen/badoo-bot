@@ -1,4 +1,4 @@
-"""python -m agent [run|review|requeue [--fresh]] — veja o makefile."""
+"""python -m agent [run|review|requeue|sweep] [--fresh] — veja o makefile."""
 
 import argparse
 import asyncio
@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from redis import asyncio as aioredis
 
+from backend.badoo_api.inbox.activity import ActivityReporter, ActivityStore
 from backend.badoo_api.inbox.agent_store import AgentStore
 from backend.badoo_api.inbox.drafts import DraftStore
 from backend.badoo_api.inbox.lab import LabStore
@@ -19,7 +20,7 @@ from .graph import Deps, build_graph
 from .chatgpt import ChatGptLlm
 from .llm import Llm
 from .persona import Profiler
-from .requeue import requeue
+from .requeue import requeue, sweep
 from .review import review
 from .worker import Worker
 
@@ -31,6 +32,13 @@ async def main(command: str, fresh: bool = False) -> None:
     try:
         if command == "requeue":
             await requeue(redis, settings.redis_url, fresh)
+            return
+        if command == "sweep":
+            api = LocalApi(settings.api_url, settings.access_token)
+            try:
+                await sweep(redis, api, fresh)
+            finally:
+                await api.close()
             return
         if command == "review":
             api = LocalApi(settings.api_url, settings.access_token)
@@ -57,6 +65,7 @@ async def main(command: str, fresh: bool = False) -> None:
                 agent_store=AgentStore(redis),
                 llms={"ollama": llm, "chatgpt_browser": chatgpt},
                 lab=LabStore(redis),
+                activity=ActivityReporter(ActivityStore(redis), now_ms),
             )
             try:
                 await Worker(
@@ -75,10 +84,15 @@ async def main(command: str, fresh: bool = False) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(prog="agent")
     parser.add_argument(
-        "command", nargs="?", default="run", choices=["run", "review", "requeue"]
+        "command",
+        nargs="?",
+        default="run",
+        choices=["run", "review", "requeue", "sweep"],
     )
     parser.add_argument(
-        "--fresh", action="store_true", help="requeue: refaz análises e personas"
+        "--fresh",
+        action="store_true",
+        help="requeue/sweep: apaga análises, juiz, estratégias e estados antes",
     )
     args = parser.parse_args()
     load_dotenv(ROOT / ".env")

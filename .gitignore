@@ -73,6 +73,8 @@ node_modules/
 !.config/badoo_bot/
 !.config/badoo_bot/*.example.*
 .config/chromium/
+# Prompts do agente: descrevem o dono da conta e o que ele procura.
+.config/badoo_bot/prompts.json
 
 # React frontend
 frontend/node_modules/

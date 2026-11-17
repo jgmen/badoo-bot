@@ -1,9 +1,18 @@
-"""Grafo de uma conversa: contexto → persona → imagens → rascunho → aprovação → envio.
+"""Grafo de uma conversa: contexto → perfis/juiz/persona → imagens → leitor →
+roteador → rascunho → aprovação → envio.
 
 Uma execução (thread) por job da fila. O nó ``review`` pausa com ``interrupt``
 até o operador decidir; o checkpoint em SQLite permite retomar depois de
 reinícios. No modo automático (configurado no frontend), rascunhos sem ⚠ são
 enviados depois de uma espera aleatória, respeitando um limite por hora.
+
+Agentes (prompts editáveis no frontend):
+- juiz: uma vez por pessoa (cache). Intenção declarada, compatibilidade com o
+  que o dono procura e se vale investir; a nota vira prioridade na fila.
+- leitor: a cada job. Estado da conversa (clima, reciprocidade, fase...),
+  guardado por pessoa no Redis e reaproveitado na próxima leitura.
+- roteador (código, ``agent.router``): escolhe o modo do redator.
+- redator: regras gerais + o playbook do modo.
 """
 
 from __future__ import annotations
@@ -23,15 +32,20 @@ from langgraph.types import interrupt
 
 from . import prompts
 from .api import ApiError
+from .chatgpt import transcript
 from .persona import Profiler, bullet, patterns, profile_text, traits
+from .router import route
 
 log = logging.getLogger("agent.graph")
 WEEKDAYS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
 FLAG = re.compile(r"^\s*\[(ATEN[CÇ][AÃ]O|SEM_RESPOSTA)\s*:?\s*([^\]]*)\]\s*", re.I)
 # Horário que o histórico põe nas falas; o modelo às vezes o imita na resposta.
 STAMP = re.compile(r"^\s*\[\d{2}/\d{2} \d{2}:\d{2}\]\s*")
+# Motivo da escolha, que o redator põe na última linha (só para o dono).
+WHY = re.compile(r"\[\s*POR[ _]?QU[EÊ]\s*:?\s*([^\]]*)\]", re.I)
 ME_TTL = 3600
 QUOTE_MAX = 200
+MAX_AVOID = 5
 
 
 class State(TypedDict, total=False):
@@ -49,6 +63,11 @@ class State(TypedDict, total=False):
     person: dict
     person_fp: str
     persona: dict
+    judge: dict
+    conversation_state: dict
+    mode: str
+    mode_reason: str
+    why: str | None
     images: dict[str, str]
     text: str
     flag: str
@@ -57,6 +76,14 @@ class State(TypedDict, total=False):
     outcome: str
     auto: bool
     request_id: str
+    # Regeração (laboratório): o que refazer e para onde vai.
+    scope: str | None
+    target: str | None
+    reuse_reading: bool
+    fresh_reading: bool
+    manual: bool
+    # Sugestões que o dono já viu para estas mensagens e trocou ("Outra resposta").
+    avoid: list[str]
 
 
 @dataclass
@@ -78,6 +105,8 @@ class Deps:
     lab: Any = None
     # Modelo por etapa (agent.stages), montado pelo worker a cada job.
     stages: dict = field(default_factory=dict)
+    # Painel de atividade (ActivityReporter). None desativa.
+    activity: Any = None
 
     def llm_for(self, stage: str) -> Any:
         return self.stages.get(stage) or self.llm
@@ -96,6 +125,15 @@ def parse_draft(raw: str) -> tuple[str, str, str | None]:
     if flag == "skip":
         text = ""
     return text[:1000], flag, reason
+
+
+def split_why(raw: str) -> tuple[str, str | None]:
+    """Tira o [POR_QUE: ...] do texto (em qualquer posição)."""
+    match = WHY.search(raw or "")
+    if not match:
+        return raw or "", None
+    text = (raw[: match.start()] + raw[match.end() :]).strip()
+    return text, match.group(1).strip() or None
 
 
 def line_for(message: dict, images: dict[str, str]) -> str:
@@ -121,6 +159,36 @@ def visible(history: list[dict]) -> list[dict]:
     return [m for m in history if not m.get("system") and not m.get("deleted")]
 
 
+# Match sem nenhuma mensagem: não há o que o leitor ler.
+OPENER_STATE = {
+    "intencao": "indefinido",
+    "intencao_evidencia": "",
+    "clima": "neutro",
+    "reciprocidade": "media",
+    "fase": "abertura",
+    "recuar": False,
+    "motivo_recuo": None,
+    "pergunta_pendente": None,
+    "convite_pendente": None,
+    "pergunta_do_dono_pendente": None,
+    "fatos_do_match": [],
+    "assuntos_encerrados": [],
+    "objetivo_proximo": "abrir a conversa com um gancho do perfil",
+    "resumo": "Match novo, ninguém escreveu ainda.",
+}
+
+
+def waiting_hours(history: list[dict], now_ms: int) -> float | None:
+    """Há quanto tempo a mensagem mais antiga dela sem resposta espera."""
+    messages = visible(history)
+    own = [i for i, m in enumerate(messages) if m["own"]]
+    tail = messages[own[-1] + 1 :] if own else messages
+    first = next((m.get("created_at") for m in tail if m.get("created_at")), None)
+    if not first:
+        return None
+    return max(0.0, (now_ms / 1000 - first) / 3600)
+
+
 def quote(message: dict, images: dict[str, str]) -> str:
     text = line_for(message, images)
     if len(text) > QUOTE_MAX:
@@ -139,6 +207,11 @@ def current_turn(state: State, me_name: str, name: str) -> str:
     own = [i for i, m in enumerate(messages) if m["own"]]
     theirs_after = messages[own[-1] + 1 :] if own else messages
     lines = ["PONTO ATUAL DA CONVERSA (confira antes de escrever)"]
+    if not messages:
+        lines.append(
+            f"Match novo: ninguém escreveu ainda. Você abre a conversa com {name}."
+        )
+        return "\n".join(lines)
     if own:
         start = own[-1]
         while start > 0 and messages[start - 1]["own"]:
@@ -158,26 +231,90 @@ def current_turn(state: State, me_name: str, name: str) -> str:
     if own:
         lines.append(
             f"O que está na sua fala foi dito por você, não por {name}: não "
-            "responda a isso como se fosse dela nem diga \"também\" sobre isso."
+            'responda a isso como se fosse dela nem diga "também" sobre isso.'
         )
     return "\n".join(lines)
 
 
-def system_prompt(state: State, rules: str = prompts.DRAFT_RULES) -> str:
+def judge_text(judge: dict | None) -> str:
+    if not judge:
+        return "(sem julgamento)"
+    return (
+        f"{judge.get('leitura_seca') or ''}\n"
+        f"Intenção declarada no perfil: {judge.get('intencao_declarada')} "
+        f"({judge.get('evidencia') or 'sem evidência'})\n"
+        f"Compatibilidade com o que você procura: {judge.get('compatibilidade')}/10"
+        f" · risco de enrolação: {judge.get('risco_de_enrolacao')}"
+        f" · vale investir: {judge.get('vale_investir')}\n"
+        f"Melhor abertura sugerida: {judge.get('melhor_abertura') or '-'}"
+    )
+
+
+def conversation_text(conv: dict | None) -> str:
+    if not conv:
+        return "(sem leitura)"
+    lines = [
+        conv.get("resumo") or "",
+        f"Intenção mostrada: {conv.get('intencao')} "
+        f"({conv.get('intencao_evidencia') or 'sem evidência'})",
+        f"Clima: {conv.get('clima')} · reciprocidade: {conv.get('reciprocidade')}"
+        f" · fase: {conv.get('fase')}",
+    ]
+    if conv.get("pergunta_pendente"):
+        lines.append(f"Pergunta dela sem resposta: {conv['pergunta_pendente']}")
+    if conv.get("pergunta_do_dono_pendente"):
+        lines.append(
+            f"Sua pergunta que ela ainda não respondeu: {conv['pergunta_do_dono_pendente']}"
+            " (não repita nem reformule essa pergunta nesta resposta; responda ao que"
+            " ela trouxe e, se quiser perguntar algo, que seja outra coisa)"
+        )
+    if conv.get("convite_pendente"):
+        lines.append(f"Seu convite ainda sem resposta: {conv['convite_pendente']}")
+    lines.append(
+        "O que ela já contou: " + ("; ".join(conv.get("fatos_do_match") or []) or "-")
+    )
+    lines.append(
+        "Assuntos encerrados (não volte): "
+        + ("; ".join(conv.get("assuntos_encerrados") or []) or "-")
+    )
+    lines.append(f"Próximo objetivo: {conv.get('objetivo_proximo') or '-'}")
+    return "\n".join(line for line in lines if line)
+
+
+def system_prompt(
+    state: State,
+    rules: str | None = None,
+    playbook: str = "",
+    looking_for: str | None = None,
+    now: str | None = None,
+) -> str:
     owner, person, persona = state["owner"], state["person"], state["persona"]
     me_name = state["me"].get("name") or "o dono da conta"
     name = state.get("name") or state["profile"].get("name") or "a pessoa"
-    return f"""\
-Você escreve as mensagens de {me_name}, o dono da conta, numa conversa com {name}.
-
+    mode = state.get("mode") or "rapport"
+    rules = prompts.DRAFT_BASE if rules is None else rules
+    sections = [
+        f"Você escreve as mensagens de {me_name}, o dono da conta, numa conversa "
+        f"com {name}.",
+    ]
+    if now:
+        sections.append(f"AGORA\n{now}")
+    sections.append(
+        f"""\
 SOBRE {me_name.upper()} (use só estes fatos)
 {owner['resumo']}
 Fatos:
 {bullet(owner['fatos'])}
 Interesses (opcionais; só cite com ligação natural com o assunto atual):
 {bullet(owner['interesses'])}
-Jeito de escrever: {owner['estilo']}
-
+Jeito de escrever: {owner['estilo']}"""
+    )
+    if looking_for:
+        sections.append(
+            f"O QUE VOCÊ PROCURA (não declare outra intenção)\n{looking_for}"
+        )
+    sections.append(
+        f"""\
 ESTRATÉGIA PROVISÓRIA PELO PERFIL DE {name.upper()} (sem histórico)
 Use como apoio. Mensagens atuais, reciprocidade e limites prevalecem sobre ela.
 {persona['abordagem']}
@@ -187,8 +324,10 @@ Pontos em comum:
 Assuntos:
 {bullet(persona['assuntos'])}
 Limites:
-{bullet(persona['limites'])}
-
+{bullet(persona['limites'])}"""
+    )
+    sections.append(
+        f"""\
 SOBRE {name.upper()}
 {person['resumo']}
 Interesses: {', '.join(person['interesses']) or '(não informado)'}
@@ -199,11 +338,29 @@ Estilo de vida (pelas fotos): {'; '.join(patterns(person)) or '(sem leitura)'}
 Traços (hipóteses): {'; '.join(traits(person)) or '(sem leitura confiável)'}
 Humor: {person.get('humor') or 'não evidente'}
 O que engaja: {', '.join(person.get('o_que_engaja', [])) or '(sem leitura)'}
-O que afasta: {', '.join(person.get('o_que_afasta', [])) or '(sem leitura)'}
-
-{rules}
-
-{current_turn(state, me_name, name)}"""
+O que afasta: {', '.join(person.get('o_que_afasta', [])) or '(sem leitura)'}"""
+    )
+    sections.append(
+        f"LEITURA DO JUIZ SOBRE {name.upper()}\n{judge_text(state.get('judge'))}"
+    )
+    sections.append(
+        "ESTADO DA CONVERSA (leitor)\n"
+        + conversation_text(state.get("conversation_state"))
+    )
+    avoid = [text for text in state.get("avoid") or [] if text]
+    if avoid:
+        sections.append(
+            "SUGESTÕES QUE O DONO JÁ VIU E TROCOU (pediu outra resposta)\n"
+            + bullet([f'"{text}"' for text in avoid])
+            + "\nEscreva uma alternativa de verdade: outro ângulo, outro assunto ou "
+            "outra estrutura. Não parafraseie estas nem repita a mesma pergunta."
+        )
+    sections.append(rules)
+    sections.append(
+        f"MODO ATUAL: {mode} ({state.get('mode_reason') or 'padrão'})\n{playbook}".rstrip()
+    )
+    sections.append(current_turn(state, me_name, name))
+    return "\n\n".join(sections)
 
 
 def conversation(state: State, zone: ZoneInfo | None = None) -> list[dict]:
@@ -217,7 +374,14 @@ def conversation(state: State, zone: ZoneInfo | None = None) -> list[dict]:
             messages[-1]["content"] += "\n" + content
         else:
             messages.append({"role": role, "content": content})
-    if not messages or messages[-1]["role"] != "user":
+    if not messages:
+        messages.append(
+            {
+                "role": "user",
+                "content": "(match novo: ninguém escreveu ainda; abra a conversa)",
+            }
+        )
+    elif messages[-1]["role"] != "user":
         messages.append(
             {"role": "user", "content": "(sem mensagem nova; puxe assunto)"}
         )
@@ -273,7 +437,7 @@ def generation_info(deps: Deps) -> dict:
         "vision_model": getattr(deps.llm_for("images"), "vision_model", None),
         "stages": {
             stage: describe_llm(deps, deps.llm_for(stage))
-            for stage in ("analysis", "persona", "draft", "images")
+            for stage in ("analysis", "judge", "persona", "reader", "draft", "images")
         },
     }
 
@@ -292,12 +456,33 @@ async def record_version(deps: Deps, state: State, kind: str, **extra) -> None:
             "persona": (state.get("persona") or {}).get("resumo"),
             "approach": (state.get("persona") or {}).get("abordagem"),
             "voice": (state.get("persona") or {}).get("voz"),
+            "mode": state.get("mode"),
+            "mode_reason": state.get("mode_reason"),
+            "why": state.get("why"),
             "created_at": deps.now_ms(),
             "duration_ms": deps.now_ms() - state["created_at"],
             "request_id": state.get("request_id"),
+            "scope": state.get("scope"),
+            "target": state.get("target"),
             **extra,
         },
     )
+
+
+def reported(deps: Deps, name: str, node):
+    """Avisa o painel de atividade da etapa antes de rodar o nó."""
+
+    async def run(state: State) -> dict:
+        if deps.activity is not None:
+            await deps.activity.stage(name)
+        return await node(state)
+
+    run.__name__ = name
+    return run
+
+
+def summary(data: dict | None, keys: tuple[str, ...]) -> dict | None:
+    return {k: data.get(k) for k in keys} if data else None
 
 
 def build_graph(deps: Deps, checkpointer: Any, preview: bool = False):
@@ -325,9 +510,20 @@ def build_graph(deps: Deps, checkpointer: Any, preview: bool = False):
     async def build_persona(state: State) -> dict:
         owner, owner_fp = await deps.profiler.owner(state["me"])
         person, person_fp, person_key = await deps.profiler.person(state["profile"])
+        judge, judge_key = await deps.profiler.judge(
+            state["person_id"], state["profile"], person, person_fp, owner, owner_fp
+        )
         persona, persona_key = await deps.profiler.persona(
             state["person_id"], owner, owner_fp, person, person_fp
         )
+        if not preview:
+            # Nota do juiz ordena a fila nas próximas mensagens da pessoa.
+            try:
+                await deps.api.set_priority(
+                    state["person_id"], judge["compatibilidade"]
+                )
+            except (ApiError, AttributeError) as error:
+                log.warning("prioridade não gravada: %s", type(error).__name__)
         if deps.agent_store is not None:
             profile = state["profile"]
             photos = profile.get("photos") or []
@@ -338,7 +534,11 @@ def build_graph(deps: Deps, checkpointer: Any, preview: bool = False):
                     "photo_url": photos[0]["url"] if photos else None,
                     "analysis_key": person_key,
                     "persona_key": persona_key,
+                    "judge_key": judge_key,
                     "summary": persona.get("resumo"),
+                    "score": judge.get("compatibilidade"),
+                    "verdict": judge.get("vale_investir"),
+                    "intent": judge.get("intencao_declarada"),
                     "model": getattr(deps.llm_for("persona"), "model", None),
                     "updated_at": deps.now_ms(),
                 },
@@ -349,6 +549,7 @@ def build_graph(deps: Deps, checkpointer: Any, preview: bool = False):
             "person": person,
             "person_fp": person_fp,
             "persona": persona,
+            "judge": judge,
         }
 
     async def describe_images(state: State) -> dict:
@@ -362,6 +563,38 @@ def build_graph(deps: Deps, checkpointer: Any, preview: bool = False):
                 if description:
                     images[message["id"]] = description
         return {"images": images}
+
+    async def read_conversation(state: State) -> dict:
+        """Leitor + roteador: estado da conversa e modo do redator."""
+        zone = ZoneInfo(settings.timezone)
+        if not visible(state["history"]):
+            # Match novo: abre a conversa sem gastar o leitor.
+            reading = dict(OPENER_STATE)
+            mode, reason = "abertura", "match novo: ninguém escreveu ainda"
+        else:
+            previous = await deps.profiler.conversation_state(state["person_id"])
+            if state.get("reuse_reading") and previous:
+                # Só a resposta: a última leitura vale, sem rodar o leitor.
+                reading = {
+                    k: v for k, v in previous.items() if k not in ("mode", "updated_at")
+                }
+            else:
+                if state.get("fresh_reading"):
+                    previous = None  # relê a conversa do zero
+                _, text = transcript(conversation(state, zone))
+                reading = await deps.profiler.read(previous, text, state.get("judge"))
+            mode, reason = route(
+                reading,
+                state.get("judge"),
+                waiting_hours(state["history"], deps.now_ms()),
+            )
+        if not preview:
+            await deps.profiler.save_conversation_state(
+                state["person_id"],
+                {**reading, "mode": mode, "updated_at": deps.now_ms()},
+            )
+        log.info("modo %s: %s", mode, reason)
+        return {"conversation_state": reading, "mode": mode, "mode_reason": reason}
 
     async def write_draft(state: State) -> dict:
         me, profile = state["me"], state["profile"]
@@ -396,11 +629,21 @@ def build_graph(deps: Deps, checkpointer: Any, preview: bool = False):
             )
             return description or "Não foi possível abrir a foto."
 
+        playbook = deps.profiler.p(
+            prompts.PLAYBOOKS.get(state.get("mode") or "", "PLAYBOOK_RAPPORT")
+        )
+        now = f"{await hora_atual()}. {await localizacao()}."
         raw = await deps.llm_for("draft").chat(
             [
                 {
                     "role": "system",
-                    "content": system_prompt(state, deps.profiler.p("DRAFT_RULES")),
+                    "content": system_prompt(
+                        state,
+                        deps.profiler.p("DRAFT_BASE"),
+                        playbook,
+                        deps.profiler.looking_for(),
+                        now,
+                    ),
                 },
                 *conversation(state, zone),
             ],
@@ -413,16 +656,22 @@ def build_graph(deps: Deps, checkpointer: Any, preview: bool = False):
                 "ver_foto_da_pessoa": ver_foto_da_pessoa,
             },
         )
+        raw, why = split_why(raw)
         text, flag, reason = parse_draft(raw)
         if flag == "ok" and not text:
             flag, reason = "attention", "o modelo não gerou resposta"
-        return {"text": text, "flag": flag, "reason": reason}
+        return {"text": text, "flag": flag, "reason": reason, "why": why}
 
     async def publish(state: State) -> dict:
         images = state.get("images") or {}
         runtime = deps.runtime
         flag, reason, auto = state["flag"], state.get("reason"), False
-        if runtime.get("review_mode") == "auto" and flag == "ok":
+        # Rascunho pedido pelo laboratório sempre espera aprovação.
+        if (
+            runtime.get("review_mode") == "auto"
+            and flag == "ok"
+            and not state.get("manual")
+        ):
             sent = await deps.agent_store.auto_sent_last_hour(deps.now_ms())
             if sent < runtime.get("auto_max_per_hour", 15):
                 auto = True
@@ -439,6 +688,26 @@ def build_graph(deps: Deps, checkpointer: Any, preview: bool = False):
                 "flag": flag,
                 "reason": reason,
                 "persona": state["persona"].get("resumo"),
+                "mode": state.get("mode"),
+                "mode_reason": state.get("mode_reason"),
+                "why": state.get("why"),
+                # Para a próxima "Outra resposta" não repetir as já vistas.
+                "previous_texts": (state.get("avoid") or [])[-MAX_AVOID:],
+                "judge": summary(
+                    state.get("judge"),
+                    (
+                        "intencao_declarada",
+                        "evidencia",
+                        "compatibilidade",
+                        "risco_de_enrolacao",
+                        "vale_investir",
+                        "leitura_seca",
+                    ),
+                ),
+                "conversation": summary(
+                    state.get("conversation_state"),
+                    ("intencao", "clima", "reciprocidade", "fase", "resumo"),
+                ),
                 "incoming": [
                     {
                         "id": m["id"],
@@ -508,6 +777,7 @@ def build_graph(deps: Deps, checkpointer: Any, preview: bool = False):
         ("load_context", load_context),
         ("build_persona", build_persona),
         ("describe_images", describe_images),
+        ("read_conversation", read_conversation),
         ("write_draft", write_draft),
     ]
     if preview:
@@ -515,7 +785,7 @@ def build_graph(deps: Deps, checkpointer: Any, preview: bool = False):
     else:
         steps += [("publish", publish), ("review", review), ("deliver", deliver)]
     for name, node in steps:
-        graph.add_node(name, node)
+        graph.add_node(name, reported(deps, name, node))
     order = [START, *(name for name, _ in steps), END]
     for source, target in zip(order, order[1:]):
         graph.add_edge(source, target)

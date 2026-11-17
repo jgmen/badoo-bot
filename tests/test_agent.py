@@ -21,6 +21,7 @@ from agent.graph import Deps, build_graph, conversation, current_turn, parse_dra
 from agent.persona import Profiler
 from agent.worker import Worker
 from backend.badoo_api.config import Settings
+from backend.badoo_api.inbox.activity import ActivityReporter, ActivityStore
 from backend.badoo_api.inbox.agent_store import AgentStore
 from backend.badoo_api.inbox.drafts import DraftStore
 from backend.badoo_api.main import create_app
@@ -52,15 +53,57 @@ ANA = {
 }
 
 
+JUDGE = {
+    "intencao_declarada": "indefinido",
+    "evidencia": "nada declarado",
+    "compatibilidade": 7,
+    "risco_de_enrolacao": "baixo",
+    "sinais_de_enrolacao": [],
+    "vale_investir": "sim",
+    "leitura_seca": "Fotógrafa de boa, papo fácil.",
+    "melhor_abertura": "Qual foi a melhor foto que você já tirou?",
+    "ganchos": ["fotografia"],
+}
+READING = {
+    "intencao": "indefinido",
+    "intencao_evidencia": "",
+    "clima": "leve",
+    "reciprocidade": "media",
+    "fase": "rapport",
+    "recuar": False,
+    "motivo_recuo": None,
+    "pergunta_pendente": None,
+    "convite_pendente": None,
+    "fatos_do_match": ["curte trilha"],
+    "assuntos_encerrados": ["trilha"],
+    "objetivo_proximo": "saber mais das fotos",
+    "resumo": "Papo leve sobre trilha.",
+}
+
+
+def analyses(llm, start=0):
+    """Chamadas estruturadas que têm cache (o leitor roda em todo job)."""
+    return [s for s, _, _ in llm.structured_calls[start:] if s != prompts.READER_SYSTEM]
+
+
+# Conversa de alguns minutos atrás (horário real: o modo retomada usa a espera).
+RECENT = int(time.time()) - 600
+
+
 def history(*extra):
     return [
         {
             "id": "1",
             "text": "Oi! Vi que você curte trilha",
             "own": False,
-            "created_at": 1,
+            "created_at": RECENT + 1,
         },
-        {"id": "2", "text": "Curto sim, e você?", "own": True, "created_at": 2},
+        {
+            "id": "2",
+            "text": "Curto sim, e você?",
+            "own": True,
+            "created_at": RECENT + 2,
+        },
         *extra,
     ]
 
@@ -73,7 +116,7 @@ class FakeApi:
                     "id": "3",
                     "text": "Olha onde eu tava",
                     "own": False,
-                    "created_at": 3,
+                    "created_at": RECENT + 3,
                     "image_url": "https://x.badoocdn.com/chat-3.jpg",
                 },
             )
@@ -83,6 +126,7 @@ class FakeApi:
         self.releases = []
         self.jobs = []
         self.calls = []
+        self.priorities = {}
         self.fail_profile = False
 
     async def me(self):
@@ -114,6 +158,9 @@ class FakeApi:
     async def release(self, person_id, claim_id, retry_in):
         self.releases.append((claim_id, retry_in))
 
+    async def set_priority(self, person_id, score):
+        self.priorities[person_id] = score
+
 
 class FakeLlm:
     def __init__(self, reply="Que lugar lindo! Foi numa trilha?"):
@@ -125,6 +172,10 @@ class FakeLlm:
         self.tool_results = {}
         # (etapa da chamada, modelo usado): compartilhado entre as cópias.
         self.used = []
+        # Saídas do juiz e do leitor (mutáveis: as etapas usam cópias rasas).
+        self.verdict = dict(JUDGE)
+        self.reading = dict(READING)
+        self.prompts = []
 
     async def fetch_image(self, url):
         self.fetched.append(url)
@@ -133,6 +184,11 @@ class FakeLlm:
     async def structured(self, system, prompt, schema, images=None, think=False, **_):
         self.structured_calls.append((system, len(images or []), think))
         self.used.append((system, self.vision_model if images else self.model))
+        self.prompts.append((system, prompt))
+        if schema is prompts.JUDGE_SCHEMA:
+            return dict(self.verdict)
+        if schema is prompts.READER_SCHEMA:
+            return dict(self.reading)
         if schema is prompts.IMAGE_SCHEMA:
             return {"descricao": "Mirante com vista para o mar, fim de tarde."}
         if schema is prompts.OWNER_SCHEMA:
@@ -193,12 +249,14 @@ class FakeLlm:
         self.chats.append(messages)
         self.used.append(("chat", self.model))
         # Simula o modelo consultando ferramentas antes de responder.
-        self.tool_results.update({
-            "hora_atual": await handlers["hora_atual"](),
-            "localizacao": await handlers["localizacao"](),
-            "foto": await handlers["ver_foto_da_pessoa"](numero=2),
-            "foto_fora": await handlers["ver_foto_da_pessoa"](numero=9),
-        })
+        self.tool_results.update(
+            {
+                "hora_atual": await handlers["hora_atual"](),
+                "localizacao": await handlers["localizacao"](),
+                "foto": await handlers["ver_foto_da_pessoa"](numero=2),
+                "foto_fora": await handlers["ver_foto_da_pessoa"](numero=9),
+            }
+        )
         return self.reply
 
 
@@ -241,6 +299,9 @@ def env(redis_url):
             now_ms=lambda: int(time.time() * 1000),
             agent_store=AgentStore(redis, prefix=prefix),
             sleep=fake_sleep,
+            activity=ActivityReporter(
+                ActivityStore(redis, prefix=prefix), lambda: int(time.time() * 1000)
+            ),
         )
         worker = Worker(deps, build_graph(deps, InMemorySaver()))
         worker.sleeps = sleeps
@@ -302,11 +363,15 @@ def test_full_flow_persona_images_tools_approval_and_send(env):
         assert (await drafts.get("ana"))["status"] == "sent"
         assert not await worker.step()
 
-        # Segundo job da mesma pessoa: análises e persona vêm do cache.
+        # Segundo job da mesma pessoa: análises, juiz e persona vêm do cache;
+        # só o leitor roda de novo.
         calls = len(llm.structured_calls)
         api.jobs.append(job("c2"))
         await worker.step()
-        assert len(llm.structured_calls) == calls
+        assert analyses(llm, calls) == []
+        assert [s for s, _, _ in llm.structured_calls[calls:]] == [
+            prompts.READER_SYSTEM
+        ]
         assert api.calls.count("me") == 1
         await redis.aclose()
 
@@ -412,7 +477,12 @@ def test_current_turn_anchors_who_said_what():
     history = [
         {"id": "1", "text": "Oi, tudo bem?", "own": True, "created_at": 1794605706},
         {"id": "2", "text": "Tudo e vc", "own": False, "created_at": 1794606361},
-        {"id": "3", "text": "Eita kkkk eu também", "own": True, "created_at": 1794678187},
+        {
+            "id": "3",
+            "text": "Eita kkkk eu também",
+            "own": True,
+            "created_at": 1794678187,
+        },
         {"id": "4", "text": "Nunca namorei", "own": True, "created_at": 1794678195},
         {"id": "5", "text": "Passada kk", "own": False, "created_at": 1794678441},
         {"id": "6", "text": "E vc o da foto?", "own": False, "created_at": 1794678450},
@@ -435,13 +505,15 @@ def test_current_turn_anchors_who_said_what():
         "content": "[14/11 14:47] Passada kk\n[14/11 14:47] E vc o da foto?",
     }
     _, text = transcript(messages)
-    assert "[VOCÊ] [14/11 14:43] Eita kkkk eu também\n[14/11 14:43] Nunca namorei" in text
+    assert (
+        "[VOCÊ] [14/11 14:43] Eita kkkk eu também\n[14/11 14:43] Nunca namorei" in text
+    )
     assert "[MATCH] [14/11 14:47] Passada kk" in text
 
     # O modelo às vezes imita o horário: sai do rascunho.
     assert parse_draft("[14/11 14:50] Sou eu sim kkk") == ("Sou eu sim kkk", "ok", None)
     assert parse_draft("[14/11 14:50] [ATENCAO: x] Oi")[1] == "attention"
-    assert "bengala" not in prompts.DRAFT_RULES
+    assert "bengala" not in prompts.DRAFT_BASE
 
 
 def test_drafts_routes(redis_url):
@@ -669,17 +741,20 @@ def test_edited_prompt_and_model_refresh_caches_and_index(env):
         calls = len(llm.structured_calls)
 
         # Regras da resposta editadas: vale no rascunho, sem refazer análises.
-        await store.set_prompt("DRAFT_RULES", "REGRA NOVA: seja breve.")
+        await store.set_prompt("DRAFT_BASE", "REGRA NOVA: seja breve.")
         api.jobs.append(job("c2"))
         await worker.step()
-        assert len(llm.structured_calls) == calls
-        assert "\n\nREGRA NOVA: seja breve.\n\nPONTO ATUAL DA CONVERSA" in llm.chats[-1][0]["content"]
+        assert analyses(llm, calls) == []
+        assert (
+            "\n\nREGRA NOVA: seja breve.\n\nMODO ATUAL: rapport"
+            in llm.chats[-1][0]["content"]
+        )
 
         # Prompt da análise editado: refaz a análise do match e a persona.
         await store.set_prompt("PERSON_SYSTEM", "ANÁLISE NOVA do match, bem curta.")
         api.jobs.append(job("c3"))
         await worker.step()
-        systems = [s for s, _, _ in llm.structured_calls[calls:]]
+        systems = analyses(llm, calls)
         assert "ANÁLISE NOVA do match, bem curta." in systems
         assert prompts.PERSONA_SYSTEM in systems
         assert prompts.OWNER_SYSTEM not in systems
@@ -732,7 +807,7 @@ def test_model_per_stage(env):
         )
         api.jobs.append(job("c2"))
         await worker.step()
-        assert len(llm.structured_calls) == calls
+        assert analyses(llm, calls) == []
         assert llm.used[-1] == ("chat", "padrao:9b")
 
         # Trocar o da estratégia refaz só a estratégia.
@@ -741,9 +816,7 @@ def test_model_per_stage(env):
         )
         api.jobs.append(job("c3"))
         await worker.step()
-        assert [s for s, _, _ in llm.structured_calls[calls:]] == [
-            prompts.PERSONA_SYSTEM
-        ]
+        assert analyses(llm, calls) == [prompts.PERSONA_SYSTEM]
         await redis.aclose()
 
     asyncio.run(scenario())
@@ -813,7 +886,11 @@ def test_agent_routes(redis_url, monkeypatch):
             "/api/v1/agent/settings",
             json={
                 "stages": {
-                    "persona": {"provider": "ollama", "model": "qwen3.5:9b", "effort": "high"},
+                    "persona": {
+                        "provider": "ollama",
+                        "model": "qwen3.5:9b",
+                        "effort": "high",
+                    },
                     "draft": {"provider": "ollama", "model": "texto:8b"},
                 }
             },
@@ -851,20 +928,36 @@ def test_agent_routes(redis_url, monkeypatch):
         }
         assert models[1]["vision"] is False
 
+        def base():
+            items = client.get("/api/v1/agent/prompts").json()
+            return next(i for i in items if i["key"] == "DRAFT_BASE")
+
         items = client.get("/api/v1/agent/prompts").json()
-        assert items[0]["key"] == "DRAFT_RULES" and not items[0]["edited"]
-        assert items[0]["text"] == prompts.DRAFT_RULES
+        assert [i["key"] for i in items][:3] == [
+            "LOOKING_FOR",
+            "JUDGE_SYSTEM",
+            "READER_SYSTEM",
+        ]
+        assert {i["group"] for i in items} == {
+            "Você",
+            "Agentes",
+            "Redator",
+            "Modos do redator",
+            "Análises",
+        }
+        item = base()
+        assert not item["edited"] and item["text"] == prompts.DRAFT_BASE
         text = "Regras editadas pelo operador para testar."
-        edit = client.put("/api/v1/agent/prompts/DRAFT_RULES", json={"text": text})
+        edit = client.put("/api/v1/agent/prompts/DRAFT_BASE", json={"text": text})
         assert edit.is_success
-        item = client.get("/api/v1/agent/prompts").json()[0]
+        item = base()
         assert (
             item["edited"]
             and item["text"] == text
-            and item["default"] == prompts.DRAFT_RULES
+            and item["default"] == prompts.DRAFT_BASE
         )
-        assert client.delete("/api/v1/agent/prompts/DRAFT_RULES").is_success
-        assert not client.get("/api/v1/agent/prompts").json()[0]["edited"]
+        assert client.delete("/api/v1/agent/prompts/DRAFT_BASE").is_success
+        assert not base()["edited"]
         assert (
             client.put("/api/v1/agent/prompts/NOPE", json={"text": text}).status_code
             == 404
@@ -888,7 +981,371 @@ def test_agent_routes(redis_url, monkeypatch):
 
         client.portal.call(seed)
         assert client.get("/api/v1/agent/people").json()[0]["name"] == "Ana"
+
+        async def scored():
+            await store.index_person(
+                "bia", {"name": "Bia", "score": 9, "updated_at": 1}
+            )
+            await store.index_person("caio", {"name": "Caio", "updated_at": 9})
+            await store.index_person(
+                "duda", {"name": "Duda", "score": 3, "updated_at": 2}
+            )
+
+        client.portal.call(scored)
+        names = [
+            p["name"] for p in client.get("/api/v1/agent/people?order=score").json()
+        ]
+        assert names[:2] == ["Bia", "Duda"] and set(names[2:]) == {"Ana", "Caio"}
+        for pid in ("bia", "caio", "duda"):
+            client.portal.call(store.forget_person, pid)
         detail = client.get("/api/v1/agent/people/ana").json()
         assert detail["analysis"] == {"resumo": "r"} and detail["persona"] is None
         assert client.delete("/api/v1/agent/people/ana").is_success
         assert client.get("/api/v1/agent/people/ana").status_code == 404
+
+
+def test_router_rules():
+    from agent.router import route
+
+    base = dict(READING)
+    assert route(base) == ("rapport", "se conhecendo")
+    assert route({**base, "fase": "abertura"})[0] == "abertura"
+    assert route({**base, "fase": "logistica"})[0] == "convite"
+    # Recuo vence tudo, inclusive convite e casual.
+    assert route(
+        {**base, "fase": "convite", "recuar": True, "motivo_recuo": "recusou"}
+    ) == ("recuo", "recusou")
+    assert route({**base, "fase": "esfriando"})[0] == "recuo"
+    # Casual declarado no perfil só libera o modo direto com reciprocidade.
+    casual = {**JUDGE, "intencao_declarada": "casual"}
+    assert route(base, casual) == (
+        "casual_direto",
+        "declarou casual no perfil e está correspondendo",
+    )
+    assert route({**base, "reciprocidade": "baixa"}, casual)[0] == "rapport"
+    assert route({**base, "clima": "frio"}, casual)[0] == "rapport"
+    # A conversa vale mais que o perfil.
+    assert route({**base, "intencao": "serio"}, casual)[0] == "serio"
+    said = route({**base, "intencao": "casual"})
+    assert said == (
+        "casual_direto",
+        "declarou casual na conversa e está correspondendo",
+    )
+    # Flerte recíproco sem intenção casual: modo flerte.
+    assert route({**base, "clima": "picante", "reciprocidade": "alta"})[0] == "flerte"
+    assert route({**base, "clima": "flerte", "reciprocidade": "baixa"})[0] == "rapport"
+
+
+def test_split_why():
+    from agent.graph import split_why
+
+    assert split_why("Bora sim\n[POR_QUE: ela topou]") == ("Bora sim", "ela topou")
+    assert split_why("[ATENCAO: x] Oi [por que: teste]") == ("[ATENCAO: x] Oi", "teste")
+    assert split_why("Sem motivo") == ("Sem motivo", None)
+
+
+def test_looking_for_reads_private_file_and_respects_override(tmp_path, monkeypatch):
+    path = tmp_path / "prompts.json"
+    texts = prompts.defaults()
+    texts["LOOKING_FOR"] = "Quero algo casual."
+    path.write_text(json.dumps(texts), encoding="utf-8")
+    monkeypatch.setenv("AGENT_PROMPTS_FILE", str(path))
+    profiler = Profiler(None, None, None)
+
+    assert profiler.looking_for() == "Quero algo casual."
+    texts["LOOKING_FOR"] = "Agora busco um relacionamento sério."
+    path.write_text(json.dumps(texts), encoding="utf-8")
+    assert profiler.looking_for() == "Agora busco um relacionamento sério."
+
+    profiler.overrides["LOOKING_FOR"] = "Objetivo salvo pela interface."
+    assert profiler.looking_for() == "Objetivo salvo pela interface."
+    profiler.overrides.clear()
+    assert profiler.looking_for() == "Agora busco um relacionamento sério."
+
+    texts["LOOKING_FOR"] = ""
+    path.write_text(json.dumps(texts), encoding="utf-8")
+    assert profiler.looking_for() is None
+
+
+def test_judge_reader_and_casual_mode(env):
+    async def scenario():
+        worker, api, llm, drafts, redis = await env(
+            reply="Fechou, bora tomar algo sexta?\n[POR_QUE: ela quer casual e topou]"
+        )
+        store = worker.deps.agent_store
+        await store.set_prompt(
+            "LOOKING_FOR", "Algo casual, sem enrolação, até 35 anos."
+        )
+        llm.verdict["intencao_declarada"] = "casual"
+        llm.verdict["compatibilidade"] = 9
+        llm.reading.update(clima="flerte", reciprocidade="alta")
+        api.jobs.append(job("c1"))
+        await worker.step()
+
+        [draft] = await drafts.pending()
+        assert draft["text"] == "Fechou, bora tomar algo sexta?"
+        assert draft["why"] == "ela quer casual e topou"
+        assert draft["mode"] == "casual_direto"
+        assert draft["judge"]["compatibilidade"] == 9
+        assert draft["conversation"]["clima"] == "flerte"
+        assert api.priorities == {"ana": 9}
+
+        # O juiz recebe o que o dono procura; o redator, o playbook do modo.
+        judge_prompt = next(p for s, p in llm.prompts if s == prompts.JUDGE_SYSTEM)
+        assert "Algo casual, sem enrolação" in judge_prompt
+        system = llm.chats[-1][0]["content"]
+        assert "MODO ATUAL: casual_direto" in system
+        assert prompts.PLAYBOOK_CASUAL_DIRETO in system
+        assert prompts.PLAYBOOK_FLERTE not in system
+        assert "O QUE VOCÊ PROCURA" in system and "até 35 anos" in system
+        assert "Compatibilidade com o que você procura: 9/10" in system
+        assert "O que ela já contou: curte trilha" in system
+        assert "AGORA\n" in system and "Niterói" in system
+
+        # Estado salvo e reaproveitado pelo leitor na próxima mensagem.
+        saved = await worker.deps.profiler.conversation_state("ana")
+        assert saved["mode"] == "casual_direto" and saved["clima"] == "flerte"
+        llm.reading.update(recuar=True, motivo_recuo="não curtiu a piada")
+        api.jobs.append(job("c2"))
+        await worker.step()
+        reader_prompt = [p for s, p in llm.prompts if s == prompts.READER_SYSTEM][-1]
+        assert '"fatos_do_match": ["curte trilha"]' in reader_prompt
+        assert "casual (nada declarado)" in reader_prompt
+        [draft] = await drafts.pending()
+        assert draft["mode"] == "recuo" and draft["mode_reason"] == "não curtiu a piada"
+        assert prompts.PLAYBOOK_RECUO in llm.chats[-1][0]["content"]
+
+        # Playbook editado no frontend vale no próximo rascunho.
+        await store.set_prompt("PLAYBOOK_RECUO", "RECUO EDITADO: só peça desculpa.")
+        api.jobs.append(job("c3"))
+        await worker.step()
+        assert "RECUO EDITADO: só peça desculpa." in llm.chats[-1][0]["content"]
+
+        # Mudar o que procura refaz só o juiz.
+        calls = len(llm.structured_calls)
+        await store.set_prompt("LOOKING_FOR", "Agora quero algo sério, sem pressa.")
+        api.jobs.append(job("c4"))
+        await worker.step()
+        assert analyses(llm, calls) == [prompts.JUDGE_SYSTEM]
+
+        # Pessoas: nota e veredito no índice; detalhe com juiz e conversa.
+        [person] = await store.people()
+        assert person["score"] == 9 and person["verdict"] == "sim"
+        detail = await store.person("ana")
+        assert detail["judge"]["intencao_declarada"] == "casual"
+        assert detail["conversation"]["mode"] == "recuo"
+        assert await store.forget_person("ana")
+        assert await worker.deps.profiler.conversation_state("ana") is None
+        assert not [k async for k in redis.scan_iter(store.prefix + "judge:*")]
+        await redis.aclose()
+
+    asyncio.run(scenario())
+
+
+def test_prompts_come_from_private_json(tmp_path, monkeypatch):
+    path = tmp_path / "prompts.json"
+    monkeypatch.setenv("AGENT_PROMPTS_FILE", str(path))
+    with pytest.raises(prompts.PromptsMissing, match="não encontrado"):
+        prompts.defaults()
+
+    path.write_text("{ruim")
+    with pytest.raises(prompts.PromptsMissing, match="JSON válido"):
+        prompts.defaults()
+
+    path.write_text(json.dumps({"DRAFT_BASE": "x"}))
+    with pytest.raises(prompts.PromptsMissing, match="JUDGE_SYSTEM"):
+        prompts.defaults()
+
+    # Lista de linhas vira texto; chaves com "_" são comentários.
+    texts = {key: f"texto de {key}" for key in prompts.EDITABLE}
+    texts["DRAFT_BASE"] = ["linha 1", "linha 2"]
+    path.write_text(json.dumps({"_leia": "comentário", **texts}))
+    assert prompts.DRAFT_BASE == "linha 1\nlinha 2"
+    assert list(prompts.defaults()) == list(prompts.EDITABLE)
+    assert "_leia" not in prompts.defaults()
+
+    # Mudou o arquivo: relê sem reiniciar.
+    texts["DRAFT_BASE"] = "versão nova do arquivo"
+    path.write_text(json.dumps(texts))
+    import os
+
+    os.utime(path, ns=(1, time.time_ns() + 10**9))
+    assert prompts.DRAFT_BASE == "versão nova do arquivo"
+    with pytest.raises(AttributeError):
+        prompts.NAO_EXISTE  # noqa: B018
+
+
+def test_missing_prompts_file_keeps_job_in_queue(env, tmp_path, monkeypatch):
+    async def scenario():
+        worker, api, llm, drafts, redis = await env()
+        monkeypatch.setenv("AGENT_PROMPTS_FILE", str(tmp_path / "nada.json"))
+        api.jobs.append(job("c1"))
+        with pytest.raises(prompts.PromptsMissing):
+            await worker.step()
+        # O job nem foi pego: continua na fila para quando o arquivo voltar.
+        assert api.jobs and api.acks == [] and api.releases == []
+        await redis.aclose()
+
+    asyncio.run(scenario())
+
+
+def test_prompts_route_explains_missing_file(redis_url, tmp_path, monkeypatch):
+    settings = Settings(
+        access_token=TEST_TOKEN,
+        session=TEST_SESSION,
+        min_interval=0,
+        redis_url=redis_url,
+    )
+    monkeypatch.setenv("AGENT_PROMPTS_FILE", str(tmp_path / "nada.json"))
+    with TestClient(create_app(settings, httpx.MockTransport(FakeBadoo()))) as client:
+        client.headers["Authorization"] = f"Bearer {TEST_TOKEN}"
+        response = client.get("/api/v1/agent/prompts")
+        assert response.status_code == 503
+        assert response.json()["error"]["code"] == "PROMPTS_FILE_MISSING"
+
+
+def test_router_retomada_and_waiting_hours():
+    from agent.graph import waiting_hours
+    from agent.router import route
+
+    base = dict(READING)
+    assert route(base, None, 30)[0] == "retomada"
+    assert route(base, None, 30)[1] == "ela está esperando resposta há 30 h"
+    assert route(base, None, 72)[1] == "ela está esperando resposta há 3 dia(s)"
+    assert route(base, None, 5)[0] == "rapport"
+    # Recuo continua vencendo; retomada vence abertura e convite.
+    assert route({**base, "recuar": True}, None, 72)[0] == "recuo"
+    assert route({**base, "fase": "convite"}, None, 72)[0] == "retomada"
+
+    now = 100 * 3600 * 1000
+    history = [
+        {"id": "1", "text": "oi", "own": True, "created_at": 10 * 3600},
+        {"id": "2", "text": "e aí", "own": False, "created_at": 40 * 3600},
+        {"id": "3", "text": "sumiu?", "own": False, "created_at": 90 * 3600},
+    ]
+    assert waiting_hours(history, now) == 60  # conta da mais antiga sem resposta
+    assert waiting_hours(history[:1], now) is None  # a última fala é sua
+    assert waiting_hours([{**history[1], "created_at": None}], now) is None
+
+
+def test_opener_for_match_without_messages(env):
+    async def scenario():
+        worker, api, llm, drafts, redis = await env(
+            reply="Essa foto da trilha foi por aqui?\n[POR_QUE: gancho da foto]"
+        )
+        api.history["ana"] = []
+        api.jobs.append({**job("c1"), "messages": []})
+        await worker.step()
+
+        [draft] = await drafts.pending()
+        assert draft["mode"] == "abertura"
+        assert draft["mode_reason"] == "match novo: ninguém escreveu ainda"
+        assert draft["text"] == "Essa foto da trilha foi por aqui?"
+        assert draft["incoming"] == []
+        # Sem conversa, o leitor não roda.
+        assert prompts.READER_SYSTEM not in [s for s, _, _ in llm.structured_calls]
+        messages = llm.chats[-1]
+        assert "Match novo: ninguém escreveu ainda. Você abre a conversa com Ana." in (
+            messages[0]["content"]
+        )
+        assert prompts.PLAYBOOK_ABERTURA in messages[0]["content"]
+        assert messages[1:] == [
+            {
+                "role": "user",
+                "content": "(match novo: ninguém escreveu ainda; abra a conversa)",
+            }
+        ]
+        await redis.aclose()
+
+    asyncio.run(scenario())
+
+
+def test_old_unanswered_message_uses_retomada(env):
+    async def scenario():
+        worker, api, llm, drafts, redis = await env()
+        three_days_ago = int(time.time()) - 72 * 3600
+        api.history["ana"] = [
+            {"id": "1", "text": "oi", "own": True, "created_at": three_days_ago - 60},
+            {
+                "id": "2",
+                "text": "e aí, sumido",
+                "own": False,
+                "created_at": three_days_ago,
+            },
+        ]
+        api.jobs.append(job("c1"))
+        await worker.step()
+        [draft] = await drafts.pending()
+        assert draft["mode"] == "retomada"
+        assert prompts.PLAYBOOK_RETOMADA in llm.chats[-1][0]["content"]
+        await redis.aclose()
+
+    asyncio.run(scenario())
+
+
+def test_activity_reports_job_stages_decision_and_failure(env):
+    async def scenario():
+        worker, api, llm, drafts, redis = await env()
+        tracker = worker.deps.activity.store
+        stages = []
+        original = worker.deps.activity.stage
+
+        async def spy(stage):
+            current = (await tracker.read()).get("current") or {}
+            stages.append((stage, current.get("kind"), current.get("name")))
+            await original(stage)
+
+        worker.deps.activity.stage = spy
+        reported = []
+        real_save = worker.deps.activity._save
+
+        async def save():
+            current = worker.deps.activity.current
+            reported.append(current and current.get("stage"))
+            await real_save()
+
+        worker.deps.activity._save = save
+        api.jobs.append(job("c1"))
+        await worker.step()
+        assert [s for s, _, _ in stages] == [
+            "load_context",
+            "build_persona",
+            "describe_images",
+            "read_conversation",
+            "write_draft",
+            "publish",
+            "review",
+        ]
+        assert {(kind, name) for _, kind, name in stages} == {("job", "Ana")}
+        state = await tracker.read()
+        assert state["current"] is None and state["heartbeat_at"]
+        assert state["model"] == worker.deps.settings.model
+        [done] = await tracker.recent()
+        assert done["kind"] == "job" and done["outcome"] == "draft"
+        assert done["messages"] == 1 and done["duration_ms"] >= 0
+
+        # Decisão aprovada: tarefa de envio com o resultado do rascunho.
+        stages.clear()
+        reported.clear()
+        await drafts.decide("ana", "c1", "approve", None, 1)
+        await worker.step()
+        # A revisão reexecutada na retomada não aparece como espera.
+        assert [s for s, _, _ in stages] == ["review", "deliver"]
+        assert "review" not in reported and "deliver" in reported
+        sent = (await tracker.recent())[0]
+        assert (sent["kind"], sent["outcome"], sent["name"]) == (
+            "decision",
+            "sent",
+            "Ana",
+        )
+
+        # Falha: registrada com o motivo, e o job volta para a fila.
+        api.fail_profile = True
+        api.jobs.append(job("c2"))
+        await worker.step()
+        failed = (await tracker.recent())[0]
+        assert failed["outcome"] == "failed"
+        assert failed["detail"] == "RuntimeError · volta à fila"
+        await redis.aclose()
+
+    asyncio.run(scenario())

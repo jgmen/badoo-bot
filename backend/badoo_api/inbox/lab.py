@@ -18,6 +18,32 @@ PREFIX = "badoo:agent:"
 MAX_VERSIONS = 30
 MAX_PENDING = 50
 
+# O que refazer numa regeração, do mais leve ao mais profundo. ``forget``: caches
+# da pessoa apagados antes; ``reuse_reading``: usa a última leitura da conversa
+# sem rodar o leitor; ``fresh_reading``: o leitor ignora o estado anterior;
+# ``forget_conversation``: apaga o estado da conversa (o que ela já contou).
+SCOPES: dict[str, dict] = {
+    "draft": {"forget": (), "reuse_reading": True},
+    "reading": {"forget": (), "fresh_reading": True},
+    "judge": {"forget": ("judge",)},
+    "persona": {"forget": ("persona",)},
+    "analysis": {"forget": ("person", "judge", "persona")},
+    "all": {"forget": ("person", "judge", "persona"), "forget_conversation": True},
+}
+ORDER = list(SCOPES)
+TARGETS = ("preview", "draft")
+
+
+def merge_scope(a: str | None, b: str | None) -> str | None:
+    """Dois pedidos para a mesma pessoa viram um, com o mais profundo."""
+    if a == b or b is None:
+        return a
+    if a is None:
+        return b
+    if {a, b} == {"judge", "persona"}:
+        return "analysis"
+    return max(a, b, key=ORDER.index)
+
 
 class LabStore:
     def __init__(self, redis: Any, prefix: str = PREFIX):
@@ -47,12 +73,28 @@ class LabStore:
 
     # Pedidos de prévia ------------------------------------------------------
 
-    async def request(self, person_id: str, fresh: bool, now: int) -> dict:
+    async def request(
+        self,
+        person_id: str,
+        fresh: bool,
+        now: int,
+        scope: str | None = None,
+        target: str = "preview",
+    ) -> dict:
+        """Pede uma regeração. ``scope``: o que refazer (``SCOPES``); ``fresh``
+        equivale a ``all``. ``target``: prévia ou novo rascunho pendente."""
+        if fresh:
+            scope = "all"
         pending = await self.pending()
         for item in pending:
             # Mesmo pedido ainda na fila: não duplica.
-            if item["person_id"] == person_id and item["state"] == "queued":
-                item["fresh"] = item["fresh"] or fresh
+            if (
+                item["person_id"] == person_id
+                and item["state"] == "queued"
+                and item.get("target", "preview") == target
+            ):
+                item["scope"] = merge_scope(item.get("scope"), scope)
+                item["fresh"] = item["scope"] == "all"
                 await self.redis.hset(
                     self.prefix + "regen:pending",
                     item["request_id"],
@@ -64,7 +106,9 @@ class LabStore:
         item = {
             "request_id": uuid.uuid4().hex[:12],
             "person_id": person_id,
-            "fresh": fresh,
+            "fresh": scope == "all",
+            "scope": scope,
+            "target": target,
             "state": "queued",
             "requested_at": now,
         }
@@ -109,11 +153,25 @@ class LabStore:
         await self.redis.hdel(self.prefix + "regen:pending", request_id)
         return True
 
-    async def forget_cache(self, person_id: str) -> int:
-        """Apaga análise e persona da pessoa (todas as versões), mantendo o índice."""
+    async def forget(
+        self, person_id: str, kinds: tuple[str, ...], conversation: bool = False
+    ) -> int:
+        """Apaga só os caches pedidos da pessoa (todas as versões)."""
         escaped = re.sub(r"([*?\[\]\\])", r"\\\1", person_id)
-        keys = []
-        for kind in ("person", "persona"):
+        keys = [self.prefix + "conv:" + person_id] if conversation else []
+        for kind in kinds:
             pattern = f"{self.prefix}{kind}:*:{escaped}:*"
             keys.extend([key async for key in self.redis.scan_iter(pattern)])
         return await self.redis.delete(*keys) if keys else 0
+
+    async def forget_cache(self, person_id: str) -> int:
+        """Apaga análise, julgamento, persona e estado da conversa da pessoa
+        (todas as versões), mantendo o índice."""
+        from .agent_store import PERSON_CACHES
+
+        escaped = re.sub(r"([*?\[\]\\])", r"\\\1", person_id)
+        keys = [self.prefix + "conv:" + person_id]
+        for kind in PERSON_CACHES:
+            pattern = f"{self.prefix}{kind}:*:{escaped}:*"
+            keys.extend([key async for key in self.redis.scan_iter(pattern)])
+        return await self.redis.delete(*keys)

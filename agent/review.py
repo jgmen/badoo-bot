@@ -43,6 +43,14 @@ async def review(drafts, api=None) -> None:
     for draft in pending:
         print("\n" + "─" * 60)
         print(f"{draft.get('name') or draft['person_id'][:12]}")
+        judge = draft.get("judge") or {}
+        if judge:
+            print(
+                f"  juiz: {judge.get('compatibilidade')}/10, "
+                f"{judge.get('vale_investir')} · {judge.get('leitura_seca') or ''}"
+            )
+        if draft.get("mode"):
+            print(f"  modo: {draft['mode']} ({draft.get('mode_reason') or ''})")
         if draft.get("persona"):
             print(f"  persona: {draft['persona']}")
         for message in draft.get("incoming", []):
@@ -53,6 +61,8 @@ async def review(drafts, api=None) -> None:
         if draft.get("flag") in LABELS:
             print(f"  {LABELS[draft['flag']]}: {draft.get('reason') or ''}")
         print(f"  → {draft.get('text') or '(vazio)'}")
+        if draft.get("why"):
+            print(f"    por quê: {draft['why']}")
         choice = input("[a]provar  [e]ditar  [r]ejeitar  [p]ular > ").strip().lower()
         text = None
         if choice.startswith("e"):
