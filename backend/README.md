@@ -119,6 +119,26 @@ Cada voto do autolike vai para o histórico (`autolike-history.jsonl`, ao lado
 da configuração; só acrescenta linhas), consultado na aba **Autolike ›
 Histórico** ou em `GET /api/v1/autolike/history?kind=likes|matches|passes|all`.
 
+## Busca avançada (índice local de perfis)
+
+O Badoo não busca texto em perfis de terceiros, então a busca é nossa
+(`features/profile_index.py`). Todo perfil devolvido por Por perto (folder 10),
+Curtiu você (folder 6) e Encontros, inclusive as filas do autolike, entra num
+índice local (`PROFILE_INDEX_PATH`, padrão `.config/badoo_bot/profile-index.json`,
+salvo a cada 20 s, expira em 30 dias). Só texto e links de foto.
+
+- `POST /api/v1/search`: regra de texto em bio, interesses, intenção e nome;
+  modos texto, curinga (palavra inteira, `*` e `?`) e regex; sem diferença de
+  maiúsculas e acentos; "qualquer/todos", termos de exclusão, atalho de contato
+  externo (@, insta, ig:, zap, telefone…) e hashtags. Não chama o Badoo.
+- Regex com quantificador aninhado ou backreference é recusada (422), para
+  não travar o processo com backtracking.
+- `GET /api/v1/search/hashtags`, `GET`/`DELETE /api/v1/search/index`.
+- `POST /api/v1/search/scan`: varredura manual do Por perto, até 10 páginas,
+  com 6–14 s extras entre páginas. Use pouco.
+- A mesma regra vira filtro do autolike (`text_rule`): quem não passa recebe o
+  tratamento de "perfis filtrados" (passar ou pular).
+
 ## Sessão e proteção dos dados
 
 - O servidor exige a chave do operador para configuração, dados e documentação. Sem chave configurada, essas rotas ficam indisponíveis.

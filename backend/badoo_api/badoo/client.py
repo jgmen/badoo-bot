@@ -100,6 +100,8 @@ class BadooClient:
         self.connection_ids: dict[str, None] = {}
         self.known_ids: dict[str, None] = {}
         self.encounter_ids: dict[str, str] = {}
+        # Índice local de perfis (features/profile_index.py); None = desligado.
+        self.index = None
 
     async def close(self):
         await self.http.aclose()
@@ -375,6 +377,8 @@ class BadooClient:
             for user in section.get("users") or []
         ]
         self.remember(users, chat=folder in (49, 56))
+        if self.index is not None and folder in (10, 6):
+            self.index.ingest(users, "nearby" if folder == 10 else "liked_you")
         return result
 
     async def connection_updates(
@@ -688,4 +692,6 @@ class BadooClient:
             r.get("user") for r in result.get("results") or [] if isinstance(r, dict)
         ]
         self.remember([u for u in users if isinstance(u, dict)], encounter=True)
+        if self.index is not None:
+            self.index.ingest([u for u in users if isinstance(u, dict)], "encounters")
         return result

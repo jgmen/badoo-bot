@@ -463,3 +463,46 @@ button.real-encounter-photo{height:max(280px,calc(100dvh - 200px));min-height:28
 .autolike-history-when{font-size:11.5px;color:var(--text-secondary);flex-shrink:0;align-self:flex-start;margin-top:4px}
 .autolike-match{font-style:normal;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;background:#ff2853;color:#fff;border-radius:8px;padding:2px 7px;margin-left:8px;vertical-align:middle}
 @media(max-width:400px){.autolike-history-stats,.autolike-kinds{margin-left:16px;margin-right:16px;padding-left:0;padding-right:0}.autolike-history .chat-search{margin-left:16px;margin-right:16px}}
+
+/* Busca avançada */
+.search-page{padding-bottom:30px}
+.search-index{margin:12px 20px 0;padding:14px 16px;border-radius:16px;background:var(--surface-soft);display:flex;flex-direction:column;gap:8px}
+.search-index p{font-size:14px}.search-index p span{color:var(--text-secondary);font-size:12.5px}
+.search-index small{font-size:12px;line-height:1.5}
+.search-index-actions{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.search-index-actions .outline-button{min-height:40px;padding:8px 16px}
+.search-scan{display:flex;flex-direction:column;gap:4px;flex:1;min-width:150px}
+.search-scan span{font-size:12px;font-weight:600;color:var(--text-secondary)}
+.search-scan select{min-height:40px;border:1px solid var(--control-border);border-radius:12px;padding:6px 10px;background:#fff}
+.search-clear{color:#a0402b}
+.search-form{gap:14px}
+.search-form textarea,.search-form input[type=text]{border:1px solid var(--control-border);border-radius:12px;padding:10px 12px;background:#fff;font:inherit;font-size:14px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.search-presets{display:flex;gap:6px;flex-wrap:wrap}
+.search-presets .outline-button{min-height:34px;padding:6px 12px;font-size:12.5px}
+.search-modes{display:flex;gap:6px;flex-wrap:wrap}
+.search-modes button,.search-tags button{padding:7px 13px;border-radius:16px;font-size:13px;font-weight:600;border:1px solid var(--control-border);color:var(--text-secondary);background:#fff}
+.search-modes button.on,.search-tags button.on{background:#121212;border-color:#121212;color:#fff}
+.search-tags{display:flex;gap:6px;flex-wrap:wrap}
+.search-tags button{font-weight:500;font-size:12.5px;padding:5px 10px;display:inline-flex;gap:5px;align-items:baseline}
+.search-tags small{font-size:10.5px;opacity:.7}
+.search-group{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.search-group legend{font-size:14px;color:#767676;font-weight:500;margin-bottom:8px}
+.search-more-toggle{align-self:flex-start;color:var(--text-secondary);font-size:13px}
+.search-more-toggle[aria-expanded=true] svg{transform:rotate(90deg)}
+.search-form-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.search-count{font-size:12.5px;padding:4px 20px 2px}
+.search-row{align-items:flex-start;text-align:left}
+.search-row .conversation-text>span{color:var(--text-secondary)}
+.search-row .conversation-text>strong{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.search-hit{font-size:12.5px;line-height:1.5;color:#4f4658;margin-top:4px;overflow-wrap:anywhere;white-space:normal}
+.search-hit em{font-style:normal;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;color:var(--text-secondary);margin-right:6px}
+.search-hit mark{background:#ffe27a;color:inherit;border-radius:3px;padding:0 2px}
+.search-badge{font-style:normal;font-size:10.5px;font-weight:700;border-radius:8px;padding:2px 7px}
+.search-badge.liked{background:#fdeef5;color:#8a1f55}
+.search-modal-hits{display:flex;flex-direction:column;gap:6px;background:#fffbea;border-radius:12px;padding:10px 12px;margin:0 0 12px}
+.autolike-rule{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;border:1px dashed var(--control-border)}
+.autolike-rule>span{display:flex;flex-direction:column;gap:4px}.autolike-rule strong{font-size:14px;font-weight:600}
+.autolike-rule small{font-size:12.5px;color:var(--text-secondary);line-height:1.5;overflow-wrap:anywhere}
+.autolike-rule>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media(max-width:400px){.search-index{margin:10px 16px 0}.search-count{padding-left:16px;padding-right:16px}}
+.agent-form label.autolike-check{flex-direction:row;gap:12px}.agent-form label.autolike-check>span{font-size:inherit;font-weight:inherit;color:inherit}

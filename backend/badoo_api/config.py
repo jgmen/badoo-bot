@@ -35,6 +35,8 @@ class Settings:
     filters_path: str = ""
     # Configuração do autolike (JSON editado pelo frontend). Vazio = só memória.
     autolike_path: str = ""
+    # Índice local de perfis para a busca avançada. Vazio = só memória.
+    profile_index_path: str = ""
 
     def __post_init__(self):
         if not re.fullmatch(r"(?:[a-z0-9]+\.)?badoo\.com", self.host):
@@ -85,6 +87,9 @@ class Settings:
         )
         values["autolike_path"] = os.environ.get(
             "AUTOLIKE_PATH", ".config/badoo_bot/autolike.json"
+        )
+        values["profile_index_path"] = os.environ.get(
+            "PROFILE_INDEX_PATH", ".config/badoo_bot/profile-index.json"
         )
         values["ollama_host"] = os.environ.get("OLLAMA_HOST", cls.ollama_host)
         values["agent_model"] = os.environ.get("AGENT_MODEL", cls.agent_model)

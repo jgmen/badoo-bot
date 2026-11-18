@@ -38,6 +38,7 @@ from ..errors import ApiError
 from ..security import require_operator
 from .likes import LikeCounter
 from .models import Person, person, vote_result
+from .profile_index import TextRule, evaluate
 
 log = logging.getLogger("badoo.autolike")
 
@@ -68,6 +69,8 @@ class AutolikeConfig(BaseModel):
     require_about: bool = False
     liked_you_always: bool = True
     filtered_action: Literal["pass", "skip"] = "pass"
+    # Busca avançada como filtro: só curte quem passa na regra de texto.
+    text_rule: TextRule | None = None
 
     @model_validator(mode="after")
     def ranges(self):
@@ -79,6 +82,8 @@ class AutolikeConfig(BaseModel):
             raise ValueError("age_min > age_max")
         if self.hour_start == self.hour_end:
             raise ValueError("janela de horário vazia")
+        if self.text_rule is not None:
+            self.text_rule.compiled()  # regex inválida: ApiError 422
         return self
 
 
@@ -136,6 +141,10 @@ def rejection(config: AutolikeConfig, profile: Person, photos: int) -> str | Non
         return "não verificado"
     if config.require_about and not (profile.about or "").strip():
         return "sem bio"
+    rule = config.text_rule
+    if rule is not None and not rule.empty():
+        if evaluate(rule, profile.model_dump()) is None:
+            return "texto"
     return None
 
 
@@ -166,7 +175,7 @@ class ConfigStore:
             try:
                 with open(self.path, encoding="utf-8") as handle:
                     return AutolikeConfig(**json.load(handle))
-            except (OSError, ValueError):
+            except (OSError, ValueError, ApiError):
                 log.warning("autolike: configuração ilegível, usando o padrão")
         return self.memory or AutolikeConfig()
 

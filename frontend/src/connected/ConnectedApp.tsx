@@ -9,6 +9,7 @@ import { Conversation } from './Conversation'
 import { SearchSettingsModal } from './SearchSettings'
 import { AgentPage } from './AgentPage'
 import { AutolikePage } from './AutolikePage'
+import { SearchPage } from './SearchPage'
 import { AgentActivity } from './AgentActivity'
 import type { Draft } from './agent'
 import { clearCache, invalidateCache, markCacheStale, readCache, sameData, writeCache } from './cache'
@@ -17,8 +18,9 @@ import { query } from './query'
 import { mergeDiscovery } from './discovery'
 import { preferAvailablePhoto, likesLocation } from './likesPresentation'
 
-type Page = 'nearby' | 'encounters' | 'likes' | 'connections' | 'agent' | 'autolike' | 'me'
-const isTool = (page: Page) => page === 'agent' || page === 'autolike'
+type Page = 'nearby' | 'encounters' | 'likes' | 'connections' | 'agent' | 'autolike' | 'search' | 'me'
+const isTool = (page: Page) => page === 'agent' || page === 'autolike' || page === 'search'
+const titleOf = (page: Page) => page === 'search' ? 'Busca avançada' : navigation.find(item => item.page === page)?.title ?? 'Perfil'
 const isDiscovery = (page: Page) => page === 'nearby' || page === 'encounters'
 type DiscoveryView = { focusId: string | null; search: string; scrollTop: number }
 type DiscoveryContext = DiscoveryView & { data: PeoplePage | null; selected: Person | null }
@@ -119,7 +121,7 @@ export function ConnectedApp({ onDisconnect, remembered = false }: { onDisconnec
 
 function Workspace({ token, onDisconnect }: { token: string; onDisconnect: () => void }) {
   const [page, setPage] = useState<Page>('me')
-  useEffect(() => { document.title = `Badoo — ${navigation.find(item => item.page === page)?.title ?? 'Perfil'}` }, [page])
+  useEffect(() => { document.title = `Badoo — ${titleOf(page)}` }, [page])
   const [me, setMe] = useState<Person | null>(() => readCache<Person>('me'))
   const [people, setPeople] = useState<PeoplePage | null>(null)
   const [loading, setLoading] = useState(true)
@@ -144,6 +146,7 @@ function Workspace({ token, onDisconnect }: { token: string; onDisconnect: () =>
   const loadedRevision = useRef(revision)
   const contexts = useRef<Partial<Record<Page, DiscoveryContext>>>({})
   const activePage = useRef(page)
+  const previousPage = useRef<Page>('nearby')
   activePage.current = page
   if (isDiscovery(page)) contexts.current[page] = {
     data: people, focusId: people?.items[encounterIndex]?.id ?? null, search, selected,
@@ -287,6 +290,7 @@ function Workspace({ token, onDisconnect }: { token: string; onDisconnect: () =>
 
   function navigate(next: Page) {
     if (next === page) return
+    if (next === 'search') previousPage.current = page
     const currentView = contexts.current[page]
     if (isDiscovery(page) && currentView) writeCache(`view:${page}`, { focusId: currentView.focusId, search: currentView.search, scrollTop: currentView.scrollTop })
     const saved = isDiscovery(next) ? contexts.current[next] ?? readCache<DiscoveryView>(`view:${next}`) : null
@@ -310,7 +314,7 @@ function Workspace({ token, onDisconnect }: { token: string; onDisconnect: () =>
 
   return <div className={`app-shell real-shell ${page === 'encounters' ? 'real-encounters-shell' : ''}`}>
     <div className="mode-bar connected"><span><i />Conta conectada</span><AgentActivity token={token} onOpenAgent={() => { setChat(null); navigate('agent') }} onFinished={reloadDrafts} /><button onClick={onDisconnect}>Desconectar</button></div>
-    <header className="topbar">{chat ? <><button className="icon-button" aria-label="Voltar às conexões" onClick={() => setChat(null)}><Icon name="back" /></button><button className="chat-heading" onClick={() => setSelected(chat)}><span className="avatar tiny"><Picture person={chat} /></span><strong>{chat.name}</strong></button></> : <><h1>{navigation.find(item => item.page === page)?.title}</h1><div className="real-topbar-actions"><button className="icon-button" aria-label="Atualizar dados" aria-disabled={loading} onClick={() => { if (!loading) refresh() }}><Icon name="undo" size={22} /></button>{page === 'encounters' && likes && <LikesMeter likes={likes} />}{(page === 'nearby' || page === 'encounters') && <button className="icon-button real-filter-button" aria-label="Filtros de busca" onClick={() => setShowSearch(true)}><Icon name="filter" size={22} /></button>}</div></>}</header>
+    <header className="topbar">{chat ? <><button className="icon-button" aria-label="Voltar às conexões" onClick={() => setChat(null)}><Icon name="back" /></button><button className="chat-heading" onClick={() => setSelected(chat)}><span className="avatar tiny"><Picture person={chat} /></span><strong>{chat.name}</strong></button></> : <>{page === 'search' && <button className="icon-button" aria-label="Voltar" onClick={() => navigate(previousPage.current)}><Icon name="back" /></button>}<h1>{titleOf(page)}</h1><div className="real-topbar-actions"><button className="icon-button" aria-label="Atualizar dados" aria-disabled={loading} onClick={() => { if (!loading) refresh() }}><Icon name="undo" size={22} /></button>{(page === 'nearby' || page === 'encounters' || page === 'likes') && <button className="icon-button" aria-label="Busca avançada" title="Busca avançada: bio, interesses, hashtags, regex" onClick={() => navigate('search')}><Icon name="search" size={22} /></button>}{page === 'encounters' && likes && <LikesMeter likes={likes} />}{(page === 'nearby' || page === 'encounters') && <button className="icon-button real-filter-button" aria-label="Filtros de busca" onClick={() => setShowSearch(true)}><Icon name="filter" size={22} /></button>}</div></>}</header>
     <main className={`page-content real-page real-page-${page}`} ref={content} aria-busy={loading} onScroll={event => {
       const context = contexts.current[page]
       if (isDiscovery(page) && context) context.scrollTop = event.currentTarget.scrollTop
@@ -337,7 +341,8 @@ function Workspace({ token, onDisconnect }: { token: string; onDisconnect: () =>
       </>}
       {page === 'connections' && chat && <Conversation key={chat.id} person={chat} token={token} agentDraft={drafts?.find(d => d.person_id === chat.id) ?? null} onDraftDone={reloadDrafts} />}
       {page === 'agent' && <AgentPage token={token} pending={drafts} onDecided={reloadDrafts} revision={revision} />}
-      {page === 'autolike' && <AutolikePage token={token} revision={revision} />}
+      {page === 'autolike' && <AutolikePage token={token} revision={revision} onOpenSearch={() => navigate('search')} />}
+      {page === 'search' && <SearchPage token={token} revision={revision} />}
       {page === 'connections' && !chat && hasData && <>
         <label className="chat-search"><Icon name="search" size={19} /><input placeholder="Buscar uma conexão" aria-label="Buscar uma conexão" value={search} onChange={event => setSearch(event.target.value)} /></label>
         <div className="connections-section-heading"><h2>Conversas recentes</h2><span>{visible.length}{people?.has_more ? '+' : ''}</span></div>

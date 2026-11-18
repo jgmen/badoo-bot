@@ -5,6 +5,7 @@ import { LoadingState } from '../components/LoadingState'
 import { ApiError, put, request } from './api'
 import { RemoteImage } from './PhotoGallery'
 import { ago } from './agent'
+import { describeRule, type TextRule } from './SearchPage'
 
 export interface AutolikeConfig {
   enabled: boolean
@@ -15,6 +16,7 @@ export interface AutolikeConfig {
   age_min: number | null; age_max: number | null; max_distance_km: number | null
   min_photos: number; verified_only: boolean; require_about: boolean
   liked_you_always: boolean; filtered_action: 'pass' | 'skip'
+  text_rule: TextRule | null
 }
 type State = 'off' | 'running' | 'break' | 'outside_hours' | 'done_today' | 'empty' | 'backoff' | 'halted'
 interface AutolikeEvent { at: number; person_id: string | null; name: string | null; action: 'like' | 'pass' | 'skip' | 'info' | 'halt'; result: string | null; detail: string | null }
@@ -135,17 +137,17 @@ function History({ token, revision }: { token: string; revision: number }) {
   </div>
 }
 
-export function AutolikePage({ token, revision }: { token: string; revision: number }) {
+export function AutolikePage({ token, revision, onOpenSearch }: { token: string; revision: number; onOpenSearch?: () => void }) {
   const [tab, setTab] = useState<'panel' | 'history'>('panel')
   return <div className="agent-page">
     <nav className="agent-tabs" aria-label="Seções do autolike">
       {([['panel', 'Painel'], ['history', 'Histórico']] as const).map(([id, label]) => <button key={id} className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>{label}</button>)}
     </nav>
-    {tab === 'panel' ? <Panel token={token} revision={revision} /> : <History token={token} revision={revision} />}
+    {tab === 'panel' ? <Panel token={token} revision={revision} onOpenSearch={onOpenSearch} /> : <History token={token} revision={revision} />}
   </div>
 }
 
-function Panel({ token, revision }: { token: string; revision: number }) {
+function Panel({ token, revision, onOpenSearch }: { token: string; revision: number; onOpenSearch?: () => void }) {
   const [view, setView] = useState<AutolikeView | null>(null)
   const [form, setForm] = useState<AutolikeConfig | null>(null)
   const [error, setError] = useState<Error | null>(null)
@@ -229,6 +231,10 @@ function Panel({ token, revision }: { token: string; revision: number }) {
       <Check label="Só perfis verificados" checked={form.verified_only} onChange={v => set('verified_only', v)} />
       <Check label="Só perfis com bio" checked={form.require_about} onChange={v => set('require_about', v)} />
       <Check label="Sempre curtir quem já curtiu você" checked={form.liked_you_always} onChange={v => set('liked_you_always', v)} hint="Quando o Badoo informa (costuma exigir premium). Ignora os filtros." />
+      <div className="autolike-rule">
+        <span><strong>Regra de texto (busca avançada)</strong><small>{form.text_rule ? describeRule(form.text_rule) : 'Nenhuma. Monte uma busca em Busca avançada e use “Usar como filtro do autolike”.'}</small></span>
+        <div>{onOpenSearch && <button type="button" className="outline-button" onClick={onOpenSearch}>{form.text_rule ? 'Editar na busca' : 'Abrir busca'}</button>}{form.text_rule && <button type="button" className="text-button" onClick={() => set('text_rule', null)}>Remover</button>}</div>
+      </div>
       <fieldset className="agent-choice">
         <legend>Perfis que não passam nos filtros</legend>
         <label className={form.filtered_action === 'pass' ? 'on' : ''}><input type="radio" name="filtered" checked={form.filtered_action === 'pass'} onChange={() => set('filtered_action', 'pass')} /><span><strong>Passar</strong><small>Vota “não”, como no app. A pessoa sai da sua fila.</small></span></label>

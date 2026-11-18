@@ -18,6 +18,8 @@ from .errors import ApiError
 from .features.autolike import Autoliker, ConfigStore, HistoryStore, history_path
 from .features.autolike import router as autolike_router
 from .features.likes import LikeCounter
+from .features.profile_index import ProfileIndex, Scanner
+from .features.profile_index import router as search_router
 from .features.routes import router
 from .inbox import MemoryInbox, RedisInbox, Watcher
 from .inbox.drafts import DraftStore
@@ -61,6 +63,10 @@ def create_app(
         redis = getattr(app.state.inbox, "redis", None)
         app.state.drafts = DraftStore(redis) if redis is not None else None
         app.state.likes = LikeCounter(redis)
+        app.state.profile_index = ProfileIndex(configuration.profile_index_path)
+        app.state.badoo.index = app.state.profile_index
+        app.state.profile_index.start()
+        app.state.scanner = Scanner(app.state.badoo)
         app.state.autoliker = Autoliker(
             app.state.badoo,
             app.state.likes,
@@ -88,6 +94,8 @@ def create_app(
                 with contextlib.suppress(asyncio.CancelledError, Exception):
                     await login["task"]
             await app.state.autoliker.stop()
+            await app.state.scanner.stop()
+            await app.state.profile_index.stop()
             await app.state.sweeper.stop()
             if app.state.watcher:
                 await app.state.watcher.stop()
@@ -109,6 +117,7 @@ def create_app(
     app.include_router(drafts_router)
     app.include_router(agent_router)
     app.include_router(autolike_router)
+    app.include_router(search_router)
 
     @app.middleware("http")
     async def private_responses(request: Request, call_next):
@@ -198,6 +207,7 @@ def create_app(
             "/likes",
             "/connections",
             "/autolike",
+            "/search",
             "/own-profile",
             "/profile",
             "/settings",
