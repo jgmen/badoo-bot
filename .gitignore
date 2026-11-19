@@ -75,6 +75,8 @@ node_modules/
 .config/chromium/
 # Prompts do agente: descrevem o dono da conta e o que ele procura.
 .config/badoo_bot/prompts.json
+# Fotos pessoais que o agente pode mandar no chat, e as descrições delas.
+.config/badoo_bot/photos/
 
 # React frontend
 frontend/node_modules/

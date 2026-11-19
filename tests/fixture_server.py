@@ -25,6 +25,7 @@ def create_agent_fixture_app():
             min_interval=0,
             redis_url=os.environ["TEST_REDIS_URL"],
             codex_home=os.environ["TEST_CODEX_HOME"],
+            photos_dir=os.environ.get("TEST_PHOTOS_DIR", ""),
         ),
         httpx.MockTransport(FakeBadoo()),
     )

@@ -37,6 +37,8 @@ class Settings:
     autolike_path: str = ""
     # Índice local de perfis para a busca avançada. Vazio = só memória.
     profile_index_path: str = ""
+    # Fotos autorizadas para o agente mandar no chat (inbox/photos.py).
+    photos_dir: str = ""
 
     def __post_init__(self):
         if not re.fullmatch(r"(?:[a-z0-9]+\.)?badoo\.com", self.host):
@@ -90,6 +92,9 @@ class Settings:
         )
         values["profile_index_path"] = os.environ.get(
             "PROFILE_INDEX_PATH", ".config/badoo_bot/profile-index.json"
+        )
+        values["photos_dir"] = os.environ.get(
+            "PHOTO_LIBRARY_DIR", ".config/badoo_bot/photos"
         )
         values["ollama_host"] = os.environ.get("OLLAMA_HOST", cls.ollama_host)
         values["agent_model"] = os.environ.get("AGENT_MODEL", cls.agent_model)

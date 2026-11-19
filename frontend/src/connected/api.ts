@@ -150,6 +150,10 @@ export function put<T>(path: string, token: string, payload: unknown, signal?: A
   return send<T>(path, token, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }, signal)
 }
 
+export function patch<T>(path: string, token: string, payload: unknown, signal?: AbortSignal): Promise<T> {
+  return send<T>(path, token, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }, signal)
+}
+
 export function del<T>(path: string, token: string, signal?: AbortSignal): Promise<T> {
   return send<T>(path, token, { method: 'DELETE' }, signal)
 }

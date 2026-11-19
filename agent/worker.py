@@ -301,7 +301,16 @@ class Worker:
         try:
             await self.graph.ainvoke(
                 Command(
-                    resume={"action": decision["action"], "text": decision.get("text")}
+                    resume={
+                        "action": decision["action"],
+                        "text": decision.get("text"),
+                        # Do rascunho decidido (pode ter vindo do laboratório).
+                        **{
+                            key: decision[key]
+                            for key in ("photos", "answers_version")
+                            if key in decision
+                        },
+                    }
                 ),
                 config,
             )

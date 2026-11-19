@@ -8,9 +8,12 @@ Fluxo (SERVER_GET_USER_LIST.md, anti-bot.md):
 2. A cada ciclo, ``direction 2`` + ``sync_token`` devolve apenas as conversas
    que mudaram. O intervalo respeita ``delay_sec`` do servidor (10 observado) e
    ``WATCHER_POLL_SECONDS``, com variação aleatória.
-3. Só para conversas mudadas com não lidas (ou com job pendente) o histórico é
-   lido: 1 chamada extra por conversa. Na carga inicial, as WATCHER_BACKFILL
-   conversas mais recentes também são conferidas, mesmo já lidas.
+3. Só para conversas mudadas com não lidas, com job pendente ou cuja prévia da
+   última mensagem mudou o histórico é lido: 1 chamada extra por conversa. A
+   prévia cobre a mensagem que a titular já abriu no celular ou no Badoo web
+   antes do ciclo (``is_unread`` volta falso e a conversa sumiria). Na carga
+   inicial, as WATCHER_BACKFILL conversas mais recentes também são conferidas,
+   mesmo já lidas.
 4. O job recebe as mensagens recebidas depois da última resposta da conta
    (a "cauda sem resposta"). Se a conta já respondeu, o job pendente é cancelado.
 
@@ -56,6 +59,14 @@ def pending_tail(items: list[ChatMessage]) -> list[ChatMessage]:
     return tail
 
 
+def preview(user: dict) -> str | None:
+    """Texto da última mensagem que a lista de conversas mostra."""
+    last = user.get("last_message") or {}
+    return (
+        last.get("mssg") or last.get("display_message") or user.get("display_message")
+    )
+
+
 def sync_token(result: dict) -> str | None:
     # Folder 56 devolve o token no topo; a 49 dentro da seção (docs).
     return result.get("sync_token") or next(
@@ -86,6 +97,9 @@ class Watcher:
         self.enqueued = 0
         self.failures = 0
         self.primed = False
+        # Prévia da última mensagem por conversa (em memória; a carga inicial
+        # só registra, sem tratar como mudança).
+        self.previews: dict[str, str | None] = {}
 
     # Ciclo de vida -------------------------------------------------------
 
@@ -173,7 +187,7 @@ class Watcher:
                     # Token expirado/incompatível: a próxima volta refaz a carga.
                     await self.inbox.set_cursor(None)
                 raise
-            await self.handle_sections(result)
+            await self.handle_sections(result, incremental=True)
             new_token = sync_token(result)
             if new_token:
                 await self.inbox.set_cursor(new_token)
@@ -192,13 +206,17 @@ class Watcher:
         self.last_poll_at = int(time.time())
         return float(result.get("delay_sec") or 0)
 
-    async def handle_sections(self, result: dict, force: int = 0) -> None:
+    async def handle_sections(
+        self, result: dict, force: int = 0, incremental: bool = False
+    ) -> None:
         index = 0
         for section in result.get("section") or []:
             for user in section.get("users") or []:
                 index += 1
                 try:
-                    await self.handle_user(user, force=index <= force)
+                    await self.handle_user(
+                        user, force=index <= force, incremental=incremental
+                    )
                 except ApiError as error:
                     # Uma conversa problemática não trava as outras. Timeout,
                     # pausa e afins sobem: o token não avança e o ciclo repete.
@@ -206,7 +224,9 @@ class Watcher:
                         raise
                     log.warning("watcher: conversa ignorada (%s)", error.code)
 
-    async def handle_user(self, user: dict, force: bool = False) -> None:
+    async def handle_user(
+        self, user: dict, force: bool = False, incremental: bool = False
+    ) -> None:
         person_id = user.get("user_id")
         if not person_id:
             return
@@ -215,7 +235,10 @@ class Watcher:
             await self.inbox.cancel(person_id)
             return
         unread = bool(user.get("is_unread") or user.get("unread_messages_count"))
-        if not (force or unread or await self.inbox.has_pending(person_id)):
+        text = preview(user)
+        moved = incremental and bool(text) and text != self.previews.get(person_id)
+        self.previews[person_id] = text
+        if not (force or unread or moved or await self.inbox.has_pending(person_id)):
             return
         raw = await self.client.messages(person_id, HISTORY_LIMIT)
         items = messages_page(raw, person_id).items

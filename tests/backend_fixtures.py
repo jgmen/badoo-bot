@@ -173,6 +173,8 @@ class FakeBadoo:
         # Como no servidor: algumas sessões trazem max_filters e são cortadas
         # nos primeiros N do request; outras não têm limite.
         self.max_filters = 3
+        # Uploads de foto do chat (endpoint externo tipo 5).
+        self.uploads = []
 
     def search_view(self):
         view = copy.deepcopy(SEARCH_SETTINGS)
@@ -193,6 +195,12 @@ class FakeBadoo:
         return view
 
     def __call__(self, request):
+        if request.url.path == "/upload/chat-photo.phtml":
+            # Como o chat web: multipart com o campo "file" e o cookie da sessão.
+            assert request.headers["cookie"] == "session=rotated-fixture-cookie"
+            assert b'name="file"' in request.content
+            self.uploads.append(request.content)
+            return httpx.Response(200, json={"photo_id": "777"})
         command = request.url.query.decode()
         expected = hashlib.md5(request.content + PINGBACK_CONSTANT.encode()).hexdigest()
         assert request.headers["x-pingback"] == expected
@@ -206,17 +214,33 @@ class FakeBadoo:
             self.minor_features = startup.get("supported_minor_features")
             if self.reset_filters_on_startup:
                 self.search_active = {}
+            response = envelope(
+                17,
+                "client_login_success",
+                {
+                    "session_id": "private-session-id",
+                    "secret_token": "private-secret",
+                    "user_info": OWN_USER,
+                },
+            )
+            response["body"].append(
+                {
+                    "message_type": 3,
+                    "client_common_settings": {
+                        "external_endpoints": [
+                            {"type": 4, "url": "https://usc1.badoo.com/upload/p.phtml"},
+                            {
+                                "type": 5,
+                                "url": "http://usc1.badoo.com/upload/chat-photo.phtml",
+                            },
+                            {"type": 9, "url": "https://evil.example/upload"},
+                        ]
+                    },
+                }
+            )
             return httpx.Response(
                 200,
-                json=envelope(
-                    17,
-                    "client_login_success",
-                    {
-                        "session_id": "private-session-id",
-                        "secret_token": "private-secret",
-                        "user_info": OWN_USER,
-                    },
-                ),
+                json=response,
                 headers={
                     "Set-Cookie": "session=rotated-fixture-cookie; Domain=.badoo.com; Path=/; Secure; HttpOnly"
                 },
@@ -259,7 +283,14 @@ class FakeBadoo:
             sent = payload["body"][0]["chat_message"]
             assert sent["from_person_id"] == OWN_USER["user_id"]
             assert sent["to_person_id"] in {"fixture-connection", "fixture-next"}
-            assert sent["message_type"] == 1 and sent["read"] is False
+            assert sent["message_type"] in (1, 19) and sent["read"] is False
+            if sent["message_type"] == 19:
+                assert sent["mssg"] == ""
+                assert sent["multimedia"] == {
+                    "format": 1,
+                    "photo": {"id": "777"},
+                    "visibility": {"visibility_type": 4},
+                }
             return httpx.Response(
                 200,
                 json=envelope(
@@ -273,7 +304,7 @@ class FakeBadoo:
                             "from_person_id": OWN_USER["user_id"],
                             "to_person_id": sent["to_person_id"],
                             "mssg": sent["mssg"],
-                            "message_type": 1,
+                            "message_type": sent["message_type"],
                             "date_created": 1700000100,
                             "read": False,
                         },
@@ -428,7 +459,7 @@ class FakeBadoo:
             params = payload["body"][0]["server_get_chat_messages"]
             peer = params["chat_instance_id"]
             assert peer in {"fixture-connection", "fixture-next"}
-            assert params["direction"] == 2 and params["inclusive"] is False
+            assert params["direction"] == 1 and params["inclusive"] is False
             older = params.get("message_id", 0) > 0 or params.get("prev_page_token")
             if older:
                 messages = [

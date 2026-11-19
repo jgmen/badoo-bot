@@ -806,7 +806,7 @@ def test_message_history_is_chronological_and_preserves_sender_and_deletion(api)
     assert request == {
         "chat_instance_id": "fixture-connection",
         "count": 30,
-        "direction": 2,
+        "direction": 1,
         "inclusive": False,
         "message_id": 0,
     }
@@ -1134,3 +1134,34 @@ def test_session_requires_valid_key(api):
     client.headers["Authorization"] = "Bearer wrong-key-wrong-key-wrong-key-wrong"
     response = client.post("/api/v1/session")
     assert response.status_code == 401 and "set-cookie" not in response.headers
+
+
+def test_messages_page_reads_multimedia_photo():
+    from backend.badoo_api.features.models import messages_page
+
+    raw = {
+        "chat_instance": {"uid": "P"},
+        "messages": [
+            {
+                "uid": "1",
+                "from_person_id": "P",
+                "message_type": 19,
+                "mssg": "",
+                "date_created": 1,
+                "multimedia": {
+                    "format": 1,
+                    "photo": {"large_url": "//pd2.badoocdn.com/p/x.jpg"},
+                },
+            },
+            {
+                "uid": "2",
+                "from_person_id": "P",
+                "message_type": 19,
+                "date_created": 2,
+                "multimedia": {"photo": {"large_url": "https://evil.example/x.jpg"}},
+            },
+        ],
+    }
+    first, second = messages_page(raw, "P").items
+    assert first.image_url == "https://pd2.badoocdn.com/p/x.jpg"
+    assert second.image_url is None

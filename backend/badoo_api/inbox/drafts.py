@@ -95,8 +95,13 @@ class DraftStore:
         action: str,
         text: str | None,
         now: int,
+        photos: list[str] | None = None,
     ) -> dict | None:
-        """Registra a decisão do operador. Só vale para o rascunho pendente atual."""
+        """Registra a decisão do operador. Só vale para o rascunho pendente atual.
+
+        ``photos`` escolhe quais fotos anexadas vão junto (None = todas); só
+        valem fotos que o rascunho já trazia.
+        """
 
         def change(draft: dict, pipe: Any):
             if draft.get("status") != "pending" or action not in ACTIONS:
@@ -105,6 +110,12 @@ class DraftStore:
             if action != "reject" and not (final or "").strip():
                 return False
             decision = {"action": action, "text": final if action != "reject" else None}
+            if draft.get("answers_version"):
+                decision["answers_version"] = draft["answers_version"]
+            attached = [p["id"] for p in draft.get("photos") or []]
+            if action != "reject":
+                chosen = attached if photos is None else photos
+                decision["photos"] = [key for key in attached if key in chosen]
             draft.update(status=ACTIONS[action], decision=decision, decided_at=now)
             pipe.zrem(self.prefix + "drafts", person_id)
             # A decisão leva tudo que o agente precisa: não depende do rascunho
@@ -134,7 +145,7 @@ class DraftStore:
             if draft.get("status") != "pending":
                 return False
             draft.update(
-                {**(changes or {}), "text": text, "flag": "ok", "reason": None}
+                {"flag": "ok", "reason": None, **(changes or {}), "text": text}
             )
 
         return await self._update(person_id, draft_id, change)

@@ -246,6 +246,35 @@ def test_watcher_enqueues_unanswered_tail_and_dedupes():
     run(scenario())
 
 
+def test_watcher_catches_message_already_read_elsewhere():
+    """A titular abriu a conversa no celular antes do ciclo: is_unread volta
+    falso, mas a prévia mudou, então o histórico é lido e a cauda entra."""
+
+    async def scenario():
+        client, inbox = FakeClient(), MemoryInbox(0, 0, LEASE)
+        watcher = Watcher(client, inbox, backfill=0)
+        client.histories["joao"] = [
+            chat("100", "me", "oi"),
+            chat("110", "joao", "e aí"),
+        ]
+        client.updates = [
+            listing([{"user_id": "joao", "display_message": "e aí"}]),
+            # Online/offline e afins: prévia igual, nada a ler.
+            listing([{"user_id": "joao", "display_message": "e aí"}], sync="sync-2"),
+            listing([{"user_id": "joao", "display_message": "em kkk?"}], sync="sync-3"),
+        ]
+        await watcher.poll_once()
+        await watcher.poll_once()
+        assert ("messages", "joao") not in client.calls
+        client.histories["joao"].append(chat("120", "joao", "em kkk?"))
+        await watcher.poll_once()
+        assert client.calls[-1] == ("messages", "joao")
+        job = await inbox.claim(time.time_ns() // 10**6)
+        assert [m["id"] for m in job["messages"]] == ["110", "120"]
+
+    run(scenario())
+
+
 def test_watcher_cancels_answered_and_deleted_conversations():
     async def scenario():
         client, inbox = FakeClient(), MemoryInbox(60, 120, LEASE)

@@ -6,12 +6,12 @@
 
 - **Funciona sem `SERVER_OPEN_CHAT` antes.** Request igual ao exemplo abaixo (`chat_instance_id` = `user_id` da outra pessoa, `count`, `direction:2`, `inclusive:false`, `message_id:0`). Resposta: envelope 280 `CLIENT_CHAT_MESSAGES` com `client_chat_messages {chat_instance, messages[]}`.
 - `chat_instance`: `{uid (= user_id da outra pessoa), counter (nº de mensagens), their_icon_id, my_icon_id, is_new}`.
-- `messages[]` vem da **mais nova para a mais antiga** com `message_id:0` + `direction:2`. Conversa sem mensagens devolve `messages` ausente e `counter:0`.
+- `messages[]` vem da **mais nova para a mais antiga**. **Testado em 19/11/2026 (conversa com 33 mensagens):** `direction:1` anda para trás a partir de `message_id` (0 = as `count` mais recentes; um uid = as anteriores a ele); `direction:2` anda para frente (0 = as `count` **primeiras** da conversa; um uid = as posteriores). Antes o backend usava `direction:2` + `message_id:0` e, em conversa longa, lia só o começo. Conversa sem mensagens devolve `messages` ausente e `counter:0`.
 - Campos reais de cada `ChatMessage`: `uid` (id numérico da mensagem, string), `date_created`/`date_modified` (epoch s), `from_person_id`/`to_person_id`, `mssg`, `display_message`, `message_type`, `read` (se o destinatário leu), `total_unread`, `unread_from_user`, `allow_reply`, `allow_like`, `allow_report`, `allow_edit_until_timestamp`, `is_edited`, `reply_to_uid`, `first_response`, `section_title`, `clear_chat_version`, `deleted`, `offensive`, `is_likely_offensive`, `has_lewd_photo`, `is_masked`, além de submensagens vazias (`sticker`, `gift`, `story`, `video_call_msg_info`, `experimental_gift`, `verification_method`, `from_person_info`).
 - **Ids de usuário:** o `from_person_id` do dono da conta tem um formato (65 caracteres) e o `user_id` das outras pessoas outro (76 caracteres). Para saber "quem mandou", compare `from_person_id` com o `chat_instance.uid` (a outra pessoa).
 - `message_type` 22 com `allow_reply:false` apareceu como primeira mensagem automática de match/contato (inf, média). `message_type` 1 = texto (obs).
 - **Efeito colateral observado:** num match novo sem mensagens marcado `is_unread:true` na folder 56, depois desta chamada o `is_unread` passou a `false` (lado do dono da conta). **Recibo de leitura para a outra pessoa: não verificado**, porque a conta não tinha nenhuma mensagem recebida não lida.
-- **Paginação:** não testada de verdade (nenhuma conversa com mais de 2 mensagens). Hipótese: repetir com `message_id` = `uid` da mensagem mais antiga recebida e `direction:2`.
+- **Paginação:** `direction:1` + `message_id` = uid da mais antiga já carregada. A resposta não traz `has_more` nem token; o backend considera página cheia (`count` itens) como "há mais".
 
 | item | valor |
 |---|---|
@@ -84,7 +84,7 @@ Monte o corpo, serialize compacto, calcule o `X-Pingback` sobre esse texto (`../
 | `prev_page_token` / `next_page_token` | string | **Inferido:** paginação por token, como nas listas (`base64url(0x01+JSON)` lá). O request aceita `prev_page_token`/`next_page_token` |
 | `sync_token` / `delay_sec` | string / int | sincronização incremental, igual a `SERVER_GET_USER_LIST` |
 
-**Paginação até o início (inferido, não executado):** pedir com `message_id` = id da mensagem mais antiga já carregada, `direction:2` (o default deste tipo), `count:N`, `inclusive:false`, e repetir enquanto `has_more:true`. Ou mandar `prev_page_token` da resposta anterior.
+**Paginação até o início (testado):** pedir com `message_id` = id da mensagem mais antiga já carregada, `direction:1`, `count:N`, `inclusive:false`, e repetir enquanto vier página cheia.
 
 ### `ChatMessage` (campos principais)
 

@@ -26,6 +26,10 @@ class AgentSettings:
     # Provedor ChatGPT (codex app-server): CODEX_HOME próprio do agente, separado
     # do Codex pessoal do usuário. Vazio usa .config/codex-agent.
     codex_home: str = ""
+    # Fotos autorizadas (mesma pasta do backend; PHOTO_LIBRARY_DIR).
+    photos_dir: str = ""
+    # Máximo de fotos anexadas numa resposta.
+    max_reply_photos: int = 2
 
     @classmethod
     def from_env(cls) -> "AgentSettings":
@@ -38,6 +42,9 @@ class AgentSettings:
             "model": env.get("AGENT_MODEL", cls.model),
             "timezone": env.get("AGENT_TZ", cls.timezone),
             "codex_home": env.get("AGENT_CODEX_HOME", ""),
+            "photos_dir": env.get(
+                "PHOTO_LIBRARY_DIR", str(ROOT / ".config" / "badoo_bot" / "photos")
+            ),
         }
         values["vision_model"] = env.get("AGENT_VISION_MODEL", values["model"])
         for name, key, kind in (

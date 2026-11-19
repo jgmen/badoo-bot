@@ -98,6 +98,25 @@ class AgentStore:
 
     # Prompts ---------------------------------------------------------------
 
+    async def authorized_answers(self) -> list[dict]:
+        raw = await self.redis.get(self.prefix + "authorized_answers")
+        return json.loads(raw) if raw else []
+
+    async def save_authorized_answers(self, items: list[dict]) -> None:
+        await self.redis.set(
+            self.prefix + "authorized_answers", json.dumps(items, ensure_ascii=False)
+        )
+
+    # Fotos autorizadas já mandadas para cada pessoa (evita repetir).
+
+    async def photos_sent(self, person_id: str) -> list[str]:
+        return sorted(
+            await self.redis.smembers(f"{self.prefix}photos_sent:{person_id}")
+        )
+
+    async def record_photo_sent(self, person_id: str, photo_id: str) -> None:
+        await self.redis.sadd(f"{self.prefix}photos_sent:{person_id}", photo_id)
+
     async def prompt_overrides(self) -> dict[str, str]:
         return await self.redis.hgetall(self.prefix + "prompts")
 

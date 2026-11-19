@@ -30,7 +30,10 @@ from zoneinfo import ZoneInfo
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
+from backend.badoo_api.inbox.photos import PhotoLibrary
+
 from . import prompts
+from . import answers as authorized
 from .api import ApiError
 from .chatgpt import transcript
 from .persona import Profiler, bullet, patterns, profile_text, traits
@@ -40,12 +43,15 @@ log = logging.getLogger("agent.graph")
 WEEKDAYS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
 FLAG = re.compile(r"^\s*\[(ATEN[CÇ][AÃ]O|SEM_RESPOSTA)\s*:?\s*([^\]]*)\]\s*", re.I)
 # Horário que o histórico põe nas falas; o modelo às vezes o imita na resposta.
-STAMP = re.compile(r"^\s*\[\d{2}/\d{2} \d{2}:\d{2}\]\s*")
+STAMP = re.compile(r"^[ \t]*\[\d{2}/\d{2} \d{2}:\d{2}\][ \t]*", re.M)
 # Motivo da escolha, que o redator põe na última linha (só para o dono).
 WHY = re.compile(r"\[\s*POR[ _]?QU[EÊ]\s*:?\s*([^\]]*)\]", re.I)
 ME_TTL = 3600
 QUOTE_MAX = 200
 MAX_AVOID = 5
+# Cada linha do rascunho vira uma mensagem no chat. Teto de segurança: o que
+# passar disso volta para a última mensagem (o modelo decide quantas, até aqui).
+MAX_PARTS = 4
 
 
 class State(TypedDict, total=False):
@@ -65,6 +71,14 @@ class State(TypedDict, total=False):
     persona: dict
     judge: dict
     conversation_state: dict
+    authorized_answers: list[dict]
+    # Fotos autorizadas liberadas pelas orientações e as anexadas pelo redator.
+    photo_options: list[dict]
+    photos_sent: list[str]
+    photos: list[dict]
+    photo_limit: int
+    answers_version: str
+    answers_valid: bool
     mode: str
     mode_reason: str
     why: str | None
@@ -115,16 +129,62 @@ class Deps:
 def parse_draft(raw: str) -> tuple[str, str, str | None]:
     """Separa o prefixo [ATENCAO: ...]/[SEM_RESPOSTA: ...] do texto."""
     flag, reason = "ok", None
-    raw = STAMP.sub("", raw or "", count=1)
+    raw = STAMP.sub("", raw or "")
     match = FLAG.match(raw)
     if match:
         flag = "skip" if match.group(1).upper() == "SEM_RESPOSTA" else "attention"
         reason = match.group(2).strip() or None
         raw = raw[match.end() :]
-    text = raw.strip().strip('"“”').strip()
+    text = "\n".join(split_messages(raw))
     if flag == "skip":
         text = ""
     return text[:1000], flag, reason
+
+
+def split_messages(text: str) -> list[str]:
+    """Uma mensagem por linha não vazia, como o rascunho é escrito e enviado.
+
+    Acima de ``MAX_PARTS``, as linhas que sobram se juntam à última mensagem.
+    """
+    parts = [
+        line.strip().strip('"“”').strip()
+        for line in STAMP.sub("", text or "").splitlines()
+    ]
+    parts = [part for part in parts if part]
+    if len(parts) > MAX_PARTS:
+        parts = [*parts[: MAX_PARTS - 1], " ".join(parts[MAX_PARTS - 1 :])]
+    return parts
+
+
+def typing_pause(text: str) -> float:
+    """Pausa antes da próxima mensagem da sequência: o tempo de digitá-la."""
+    return min(8.0, random.uniform(0.8, 2.0) + len(text) / random.uniform(6, 10))
+
+
+def owner_rhythm(history: list[dict]) -> str:
+    """Como a titular costuma quebrar as falas nesta conversa (sem número fixo)."""
+    bursts: list[int] = []
+    previous_own = False
+    for message in visible(history):
+        own = bool(message["own"]) and bool(message.get("text"))
+        if own:
+            if previous_own:
+                bursts[-1] += 1
+            else:
+                bursts.append(1)
+        previous_own = own
+    if len(bursts) < 2:
+        return ""
+    split = sum(1 for size in bursts if size > 1)
+    if not split:
+        return (
+            "Nesta conversa você tem respondido numa mensagem só por vez; "
+            "quebre só se ficar mais natural."
+        )
+    return (
+        f"Nesta conversa, {split} de {len(bursts)} vezes você mandou mais de uma "
+        f"mensagem seguida (até {max(bursts)}). Use isso só como referência de ritmo."
+    )
 
 
 def split_why(raw: str) -> tuple[str, str | None]:
@@ -178,11 +238,16 @@ OPENER_STATE = {
 }
 
 
-def waiting_hours(history: list[dict], now_ms: int) -> float | None:
-    """Há quanto tempo a mensagem mais antiga dela sem resposta espera."""
+def unanswered(history: list[dict]) -> list[dict]:
+    """O que a pessoa escreveu depois da sua última fala (o que o redator responde)."""
     messages = visible(history)
     own = [i for i, m in enumerate(messages) if m["own"]]
-    tail = messages[own[-1] + 1 :] if own else messages
+    return messages[own[-1] + 1 :] if own else messages
+
+
+def waiting_hours(history: list[dict], now_ms: int) -> float | None:
+    """Há quanto tempo a mensagem mais antiga dela sem resposta espera."""
+    tail = unanswered(history)
     first = next((m.get("created_at") for m in tail if m.get("created_at")), None)
     if not first:
         return None
@@ -356,9 +421,23 @@ O que afasta: {', '.join(person.get('o_que_afasta', [])) or '(sem leitura)'}"""
             "outra estrutura. Não parafraseie estas nem repita a mesma pergunta."
         )
     sections.append(rules)
+    options = state.get("photo_options") or []
+    answer_context = authorized.context(state.get("authorized_answers") or [], options)
+    if answer_context:
+        sections.append(answer_context)
+    photo_context = authorized.photo_context(
+        options,
+        set(state.get("photos_sent") or []),
+        state.get("photo_limit", 2),
+    )
+    if photo_context:
+        sections.append(photo_context)
     sections.append(
         f"MODO ATUAL: {mode} ({state.get('mode_reason') or 'padrão'})\n{playbook}".rstrip()
     )
+    rhythm = owner_rhythm(state["history"])
+    if rhythm:
+        sections.append(f"SEU RITMO DE MENSAGENS\n{rhythm}")
     sections.append(current_turn(state, me_name, name))
     return "\n\n".join(sections)
 
@@ -459,6 +538,12 @@ async def record_version(deps: Deps, state: State, kind: str, **extra) -> None:
             "mode": state.get("mode"),
             "mode_reason": state.get("mode_reason"),
             "why": state.get("why"),
+            "answers_version": state.get("answers_version"),
+            "authorized_answers": [
+                {"id": a["id"], "title": a["title"]}
+                for a in state.get("authorized_answers") or []
+            ],
+            "photos": state.get("photos") or [],
             "created_at": deps.now_ms(),
             "duration_ms": deps.now_ms() - state["created_at"],
             "request_id": state.get("request_id"),
@@ -567,13 +652,19 @@ def build_graph(deps: Deps, checkpointer: Any, preview: bool = False):
     async def read_conversation(state: State) -> dict:
         """Leitor + roteador: estado da conversa e modo do redator."""
         zone = ZoneInfo(settings.timezone)
+        catalog = (
+            await deps.agent_store.authorized_answers()
+            if deps.agent_store is not None
+            else []
+        )
+        enabled = [item for item in catalog if item["enabled"]]
         if not visible(state["history"]):
             # Match novo: abre a conversa sem gastar o leitor.
             reading = dict(OPENER_STATE)
             mode, reason = "abertura", "match novo: ninguém escreveu ainda"
         else:
             previous = await deps.profiler.conversation_state(state["person_id"])
-            if state.get("reuse_reading") and previous:
+            if state.get("reuse_reading") and previous and not enabled:
                 # Só a resposta: a última leitura vale, sem rodar o leitor.
                 reading = {
                     k: v for k, v in previous.items() if k not in ("mode", "updated_at")
@@ -582,7 +673,9 @@ def build_graph(deps: Deps, checkpointer: Any, preview: bool = False):
                 if state.get("fresh_reading"):
                     previous = None  # relê a conversa do zero
                 _, text = transcript(conversation(state, zone))
-                reading = await deps.profiler.read(previous, text, state.get("judge"))
+                reading = await deps.profiler.read(
+                    previous, text, state.get("judge"), enabled
+                )
             mode, reason = route(
                 reading,
                 state.get("judge"),
@@ -593,8 +686,29 @@ def build_graph(deps: Deps, checkpointer: Any, preview: bool = False):
                 state["person_id"],
                 {**reading, "mode": mode, "updated_at": deps.now_ms()},
             )
+        if not enabled:
+            reading["authorized_topics"] = []
+        chosen, valid = authorized.selected(enabled, reading)
+        if enabled and visible(state["history"]) and "authorized_topics" not in reading:
+            valid = False
         log.info("modo %s: %s", mode, reason)
-        return {"conversation_state": reading, "mode": mode, "mode_reason": reason}
+        options, sent_photos = [], []
+        if chosen:
+            library = PhotoLibrary(getattr(deps.settings, "photos_dir", "")).enabled()
+            options = authorized.allowed_photos(chosen, library)
+            if options and deps.agent_store is not None:
+                sent_photos = await deps.agent_store.photos_sent(state["person_id"])
+        return {
+            "conversation_state": reading,
+            "mode": mode,
+            "mode_reason": reason,
+            "authorized_answers": chosen,
+            "answers_version": authorized.version(catalog),
+            "answers_valid": valid,
+            "photo_options": options,
+            "photos_sent": sent_photos,
+            "photo_limit": getattr(deps.settings, "max_reply_photos", 2),
+        }
 
     async def write_draft(state: State) -> dict:
         me, profile = state["me"], state["profile"]
@@ -658,9 +772,28 @@ def build_graph(deps: Deps, checkpointer: Any, preview: bool = False):
         )
         raw, why = split_why(raw)
         text, flag, reason = parse_draft(raw)
+        text, answer_reason, photos = authorized.finalize(
+            text,
+            state.get("authorized_answers") or [],
+            state.get("photo_options") or [],
+            state.get("photo_limit", 2),
+        )
+        if not state.get("answers_valid", True):
+            answer_reason = (
+                "o leitor não selecionou as orientações corretamente; revise a resposta"
+            )
+        text = "\n".join(split_messages(text))
+        if answer_reason and flag != "skip":
+            flag, reason = "attention", reason or answer_reason
         if flag == "ok" and not text:
             flag, reason = "attention", "o modelo não gerou resposta"
-        return {"text": text, "flag": flag, "reason": reason, "why": why}
+        return {
+            "text": text,
+            "flag": flag,
+            "reason": reason,
+            "why": why,
+            "photos": photos,
+        }
 
     async def publish(state: State) -> dict:
         images = state.get("images") or {}
@@ -687,6 +820,12 @@ def build_graph(deps: Deps, checkpointer: Any, preview: bool = False):
                 "text": state["text"],
                 "flag": flag,
                 "reason": reason,
+                "answers_version": state.get("answers_version"),
+                "authorized_answers": [
+                    {"id": a["id"], "title": a["title"]}
+                    for a in state.get("authorized_answers") or []
+                ],
+                "photos": state.get("photos") or [],
                 "persona": state["persona"].get("resumo"),
                 "mode": state.get("mode"),
                 "mode_reason": state.get("mode_reason"),
@@ -708,6 +847,10 @@ def build_graph(deps: Deps, checkpointer: Any, preview: bool = False):
                     state.get("conversation_state"),
                     ("intencao", "clima", "reciprocidade", "fase", "resumo"),
                 ),
+                # Do histórico lido agora, não do job: o job congela as
+                # mensagens de quando foi enfileirado (requeue, regeração,
+                # conversa que seguiu no celular) e o card mostraria uma fala
+                # antiga ao lado de uma resposta à mais nova.
                 "incoming": [
                     {
                         "id": m["id"],
@@ -715,7 +858,7 @@ def build_graph(deps: Deps, checkpointer: Any, preview: bool = False):
                         "image_url": m.get("image_url"),
                         "image_description": images.get(m["id"]),
                     }
-                    for m in state["job"].get("messages", [])
+                    for m in unanswered(state["history"])
                 ],
                 "created_at": state["created_at"],
             },
@@ -731,7 +874,12 @@ def build_graph(deps: Deps, checkpointer: Any, preview: bool = False):
     async def review(state: State) -> dict:
         if state.get("auto"):
             return {
-                "decision": {"action": "approve", "text": state["text"], "auto": True}
+                "decision": {
+                    "action": "approve",
+                    "text": state["text"],
+                    "auto": True,
+                    "photos": [p["id"] for p in state.get("photos") or []],
+                }
             }
         decision = interrupt({"draft_id": state["draft_id"], "text": state["text"]})
         return {"decision": decision}
@@ -747,8 +895,8 @@ def build_graph(deps: Deps, checkpointer: Any, preview: bool = False):
 
         if decision.get("action") == "reject":
             return await finish("rejected")
-        text = (decision.get("text") or "").strip()
-        if not text:
+        parts = split_messages(decision.get("text") or "")
+        if not parts:
             return await finish("failed", "texto vazio")
         auto = bool(decision.get("auto"))
         if auto:
@@ -756,6 +904,13 @@ def build_graph(deps: Deps, checkpointer: Any, preview: bool = False):
             low = deps.runtime.get("auto_delay_min", 20)
             high = max(low, deps.runtime.get("auto_delay_max", 90))
             await deps.sleep(random.uniform(low, high))
+        answer_version = decision.get("answers_version") or state.get("answers_version")
+        if answer_version and deps.agent_store is not None:
+            current_answers = await deps.agent_store.authorized_answers()
+            if authorized.version(current_answers) != answer_version:
+                return await finish(
+                    "superseded", "orientações alteradas; gere outra resposta"
+                )
         try:
             recent = await deps.api.messages(person_id, 10)
             answered = any(
@@ -764,13 +919,44 @@ def build_graph(deps: Deps, checkpointer: Any, preview: bool = False):
             )
             if answered:
                 return await finish("superseded", "a conversa já foi respondida")
-            await deps.api.send(person_id, text[:1000])
         except ApiError as error:
             return await finish("failed", error.code)
+        sent_parts = 0
+        for part in parts:
+            if sent_parts:
+                await deps.sleep(typing_pause(part))
+            try:
+                await deps.api.send(person_id, part[:1000])
+            except ApiError as error:
+                if not sent_parts:
+                    return await finish("failed", error.code)
+                if auto:
+                    await deps.agent_store.record_auto_sent(deps.now_ms(), draft_id)
+                return await finish(
+                    "sent",
+                    f"{sent_parts} de {len(parts)} mensagens enviadas ({error.code})",
+                )
+            sent_parts += 1
+        # Fotos depois do texto. A decisão traz as do rascunho aprovado (o
+        # operador pode tirar alguma); o backend só sobe fotos do catálogo.
+        wanted = decision.get("photos")
+        if wanted is None:
+            wanted = [p["id"] for p in state.get("photos") or []]
+        failed = None
+        for photo_id in dict.fromkeys(wanted):
+            try:
+                await deps.api.send_photo(person_id, photo_id)
+            except ApiError as error:
+                failed = error.code
+                break
+            if deps.agent_store is not None:
+                await deps.agent_store.record_photo_sent(person_id, photo_id)
+        detail = "automático" if auto else None
+        if failed:
+            detail = f"texto enviado; foto não enviada ({failed})"
         if auto:
             await deps.agent_store.record_auto_sent(deps.now_ms(), draft_id)
-            return await finish("sent", "automático")
-        return await finish("sent")
+        return await finish("sent", detail)
 
     graph = StateGraph(State)
     steps = [

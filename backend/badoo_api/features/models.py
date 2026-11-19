@@ -87,6 +87,11 @@ class SendMessage(BaseModel):
     text: str = Field(min_length=1, max_length=1000)
 
 
+class SendPhoto(BaseModel):
+    person_id: str = Field(min_length=1, max_length=512)
+    photo_id: str = Field(pattern=r"^[a-z0-9_-]{1,64}$")
+
+
 class MarkRead(BaseModel):
     person_id: str = Field(min_length=1, max_length=512)
     timestamp: int = Field(ge=1, le=9223372036854775807)
@@ -601,6 +606,16 @@ def people_page(
     )
 
 
+def message_image(message: dict) -> str | None:
+    """URL da foto de uma mensagem: ``image_url`` ou ``multimedia.photo`` (tipo 19)."""
+    media = [message.get("multimedia") or {}, *(message.get("multimedia_batch") or [])]
+    candidates = [message.get("image_url")]
+    for item in media:
+        photo = item.get("photo") or {}
+        candidates += [photo.get("large_url"), photo.get("preview_url")]
+    return next((url for url in map(photo_url, candidates) if url), None)
+
+
 def messages_page(raw: dict, person_id: str) -> MessagesPage:
     instance = raw.get("chat_instance") or {}
     peer = str(instance.get("uid") or person_id)
@@ -624,7 +639,7 @@ def messages_page(raw: dict, person_id: str) -> MessagesPage:
                 and str(message["from_person_id"]) != peer,
                 created_at=message.get("date_created") or message.get("date_modified"),
                 kind=kind,
-                image_url=None if deleted else photo_url(message.get("image_url")),
+                image_url=None if deleted else message_image(message),
                 deleted=deleted,
                 system=system,
                 read=message.get("read"),

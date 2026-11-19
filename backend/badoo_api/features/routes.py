@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Request
 
 from ..errors import ApiError
+from ..inbox.photos import LibraryError
 
 from ..security import require_operator
 from .models import (
@@ -12,6 +13,7 @@ from .models import (
     Favourite,
     MarkRead,
     SendMessage,
+    SendPhoto,
     Vote,
     VoteResult,
     LikesStatus,
@@ -222,6 +224,34 @@ async def send_message(request: Request, body: SendMessage):
     if not text:
         raise ApiError("INVALID_PARAMETERS", "A mensagem está vazia.", 422)
     raw = await request.app.state.badoo.send_message(body.person_id, text)
+    return chat_message(raw, body.person_id)
+
+
+@router.post(
+    "/messages/photo",
+    response_model=ChatMessage,
+    tags=["Conversas"],
+    summary="Enviar uma foto autorizada",
+)
+async def send_photo(request: Request, body: SendPhoto):
+    """Sobe uma foto da pasta de fotos autorizadas e manda no chat (tipo 19).
+
+    Só aceita ids do catálogo (``photos.json``), ativados e com o arquivo igual
+    ao analisado. Entrega a foto à outra pessoa; não há como desfazer.
+    """
+    try:
+        data, content_type, item = request.app.state.photos.read(body.photo_id)
+    except LibraryError as error:
+        raise ApiError(error.code, str(error), 409) from None
+    badoo = request.app.state.badoo
+    badoo.require_known(
+        body.person_id,
+        badoo.connection_ids,
+        "CONNECTION_NOT_LOADED",
+        "Carregue suas conexões antes de enviar mensagens a esta pessoa.",
+    )
+    uploaded = await badoo.upload_chat_photo(data, item["file"], content_type)
+    raw = await badoo.send_photo(body.person_id, uploaded)
     return chat_message(raw, body.person_id)
 
 

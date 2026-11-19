@@ -23,6 +23,38 @@ Envia mensagem. O body usa o campo `chat_message` (`badoo.bma.ChatMessage`), com
 
 **Proibido pelas regras deste trabalho; não executado.**
 
+## Foto no chat (tipo 19)
+
+**Status:** **inferido** do bundle web (`connections.*.js`, `8819.*.js`,
+`multimedia.*.js`), 2026-11-18; ainda **não observado** com uma foto real.
+
+1. **Upload.** O chat web monta um `FormData` com um único campo `file` (o
+   arquivo escolhido, `accept=image/*`) e faz `POST` para a URL do endpoint externo
+   **tipo 5** (`external_endpoints` de `client_common_settings`, recebido no
+   `SERVER_APP_STARTUP` logado; `http://` vira `https://`). Sem esse endpoint o
+   front falha com "No upload endpoint provided.". A resposta é JSON
+   `{"photo_id": "<id>"}` (o mesmo código aceita `audio_id` para áudio, tipo 33).
+   Sessão deslogada só devolve os tipos 1, 2, 3, 6, 12, 13, 15, 16, 19, 25, 30, 31, 32 e 36.
+2. **Mensagem.** `SERVER_SEND_CHAT_MESSAGE` com `message_type: 19`, `mssg: ""` e:
+
+```json
+"multimedia": {
+  "format": 1,
+  "photo": {"id": "<photo_id>"},
+  "visibility": {"visibility_type": 4}
+}
+```
+
+`ChatModel.createMultimedia` monta exatamente isso (`format || 1`, `Photo.id`,
+`MultimediaVisibility.visibility_type`). A tela de envio do web sempre usa
+`visibility: 4`; as opções do servidor ficam em
+`SERVER_OPEN_CHAT → chat_settings.multimedia_settings.multimedia_config.visibility`.
+Ao receber, a foto chega como tipo 19 com a URL em `multimedia.photo.large_url`
+(`preview_url` também), não em `image_url`.
+
+Implementado em `BadooClient.upload_chat_photo` / `send_photo` e na rota
+`POST /api/v1/messages/photo`, que só aceita fotos da pasta autorizada.
+
 ## Exemplo de request (montado a partir do JS/schema, valores fictícios)
 
 ```json

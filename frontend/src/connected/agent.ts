@@ -6,6 +6,9 @@ export type DraftFlag = 'ok' | 'attention' | 'skip'
 export type DraftStatus = 'pending' | 'sending' | 'approved' | 'rejected' | 'sent' | 'superseded' | 'failed'
 export interface Draft {
   draft_id: string
+  authorized_answers?: { id: string; title: string }[]
+  /** Fotos autorizadas anexadas pelo agente; vão depois do texto. */
+  photos?: DraftPhoto[]
   person_id: string
   name: string | null
   text: string
@@ -23,6 +26,20 @@ export interface Draft {
   status: DraftStatus
   detail: string | null
 }
+
+export interface DraftPhoto { id: string; description: string }
+
+export interface LibraryPhoto {
+  id: string
+  file: string
+  description: string
+  tags: string[]
+  enabled: boolean
+  analyzed_by: string | null
+  analyzed_at: number | null
+  missing: boolean
+}
+export interface PhotoLibraryView { folder: string | null; items: LibraryPhoto[]; pending: string[] }
 
 export interface JudgeSummary {
   intencao_declarada: string; evidencia: string | null; compatibilidade: number
@@ -74,6 +91,8 @@ export const EFFORT_LABEL: Record<string, string> = {
   none: 'sem raciocínio', minimal: 'mínimo', low: 'baixo', medium: 'médio', high: 'alto', xhigh: 'muito alto', max: 'máximo', ultra: 'ultra',
 }
 export interface Version {
+  answers_version?: string | null
+  authorized_answers?: { id: string; title: string }[]
   version_id: string; kind: 'draft' | 'preview'
   provider: string | null; model: string | null; vision_model: string | null; effort: string | null
   /** Modelo de cada etapa (versões antigas não têm). */
@@ -181,8 +200,8 @@ export function pokeActivity() {
 
 export type Decision = 'approve' | 'edit' | 'reject'
 
-export async function decide(token: string, draft: Draft, action: Decision, text?: string) {
-  const result = await post<Draft>('drafts/decide', token, { person_id: draft.person_id, draft_id: draft.draft_id, action, text })
+export async function decide(token: string, draft: Draft, action: Decision, text?: string, photos?: string[]) {
+  const result = await post<Draft>('drafts/decide', token, { person_id: draft.person_id, draft_id: draft.draft_id, action, text, photos })
   pokeActivity()
   return result
 }

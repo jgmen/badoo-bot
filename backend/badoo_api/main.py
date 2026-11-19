@@ -23,6 +23,7 @@ from .features.profile_index import router as search_router
 from .features.routes import router
 from .inbox import MemoryInbox, RedisInbox, Watcher
 from .inbox.drafts import DraftStore
+from .inbox.photos import PhotoLibrary
 from .inbox.sweep import Sweeper
 from .inbox.agent_routes import router as agent_router
 from .inbox.routes import drafts_router
@@ -59,6 +60,7 @@ def create_app(
     async def lifespan(app):
         app.state.settings = configuration
         app.state.badoo = BadooClient(configuration, transport)
+        app.state.photos = PhotoLibrary(configuration.photos_dir)
         app.state.inbox = await create_inbox(configuration)
         redis = getattr(app.state.inbox, "redis", None)
         app.state.drafts = DraftStore(redis) if redis is not None else None

@@ -3,7 +3,7 @@ NPM ?= npm
 PYTHON_PATHS = backend agent tests docs/api/scripts frontend/tests
 .DEFAULT_GOAL := run
 
-.PHONY: connect redis agent review requeue sweep run api build serve test test-ui test-connected lint format
+.PHONY: connect redis agent review requeue sweep photos run api build serve test test-ui test-connected lint format
 
 connect:
 	$(PYTHON) -m backend.badoo_api.connect
@@ -35,6 +35,11 @@ sweep:
 	$(PYTHON) -m agent sweep $(if $(FRESH),--fresh)
 
 # Frontend: demonstração e conexão opcional com a API local.
+# Analisa com IA as fotos autorizadas da pasta (.config/badoo_bot/photos) e
+# grava photos.json. make photos FORCE=1 refaz todas as descrições.
+photos:
+	$(PYTHON) -m agent photos $(if $(FORCE),--force)
+
 run:
 	$(NPM) --prefix frontend run dev
 

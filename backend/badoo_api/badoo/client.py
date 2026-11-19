@@ -2,6 +2,7 @@ import asyncio
 import os
 import json
 import time
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -73,6 +74,27 @@ FULL_PROFILE_PROJECTION = PROFILE_PROJECTION + [
 ]
 
 
+CHAT_UPLOAD = 5  # ExternalEndpointType do upload de mídia do chat (bundle web)
+
+
+def upload_host(url: str) -> bool:
+    try:
+        parts = urlsplit(url)
+        port = parts.port
+    except ValueError:
+        return False
+    host = parts.hostname or ""
+    return (
+        parts.scheme == "https"
+        and not parts.username
+        and port in (None, 443)
+        and any(
+            host == suffix or host.endswith("." + suffix)
+            for suffix in ("badoo.com", "badoocdn.com")
+        )
+    )
+
+
 class BadooClient:
     """Uma sessão, um processo; todas as chamadas passam pelo mesmo controle."""
 
@@ -100,6 +122,8 @@ class BadooClient:
         self.connection_ids: dict[str, None] = {}
         self.known_ids: dict[str, None] = {}
         self.encounter_ids: dict[str, str] = {}
+        # external_endpoints do startup ({tipo: url}); 5 = upload de mídia do chat.
+        self.endpoints: dict[int, str] = {}
         # Índice local de perfis (features/profile_index.py); None = desligado.
         self.index = None
 
@@ -168,6 +192,7 @@ class BadooClient:
                                 )
                     bodies = response_bodies(json.loads(content))
                     self.update_host(bodies)
+                    self.update_endpoints(bodies)
                 except httpx.TimeoutException:
                     raise ApiError(
                         "UPSTREAM_TIMEOUT",
@@ -226,6 +251,28 @@ class BadooClient:
                 host = self.host if self.host in candidates else candidates[0]
                 self.host = host
                 self.http.base_url = f"https://{host}"
+
+    def update_endpoints(self, bodies: list[dict]):
+        """Guarda os external_endpoints declarados (só HTTPS em hosts Badoo)."""
+        for body in bodies:
+            for payload in (
+                body.get("client_common_settings"),
+                body.get("client_startup"),
+                body.get("client_external_endpoints"),
+                body,
+            ):
+                if not isinstance(payload, dict):
+                    continue
+                for entry in (
+                    payload.get("external_endpoints") or payload.get("endpoints") or []
+                ):
+                    if not isinstance(entry, dict) or not isinstance(
+                        entry.get("url"), str
+                    ):
+                        continue
+                    url = entry["url"].replace("http://", "https://", 1)
+                    if upload_host(url):
+                        self.endpoints[int(entry.get("type") or 0)] = url
 
     async def own_id(self) -> str:
         async with self.identity_lock:
@@ -462,18 +509,26 @@ class BadooClient:
             "CONNECTION_NOT_LOADED",
             "Carregue suas conexões antes de consultar esta conversa.",
         )
+        # direction 1 anda para trás a partir da âncora: message_id 0 devolve
+        # as mais recentes; um uid devolve as anteriores a ele. direction 2
+        # anda para frente (com 0, as PRIMEIRAS da conversa). Testado em
+        # conversa com 30+ mensagens (SERVER_GET_CHAT_MESSAGES.md).
         payload = {
             "chat_instance_id": person_id,
             "count": limit,
-            "direction": 2,
+            "direction": 1,
             "inclusive": False,
             "message_id": before or 0,
         }
         if cursor:
             payload["prev_page_token"] = cursor
-        return find_payload(
+        result = find_payload(
             await self.call("SERVER_GET_CHAT_MESSAGES", payload), "client_chat_messages"
         )
+        if "has_more" not in result:
+            # O servidor não manda has_more: página cheia indica que há mais.
+            result["has_more"] = len(result.get("messages") or []) >= limit
+        return result
 
     async def send_message(self, person_id: str, text: str) -> dict:
         self.require_known(
@@ -504,6 +559,127 @@ class BadooClient:
             raise ApiError(
                 "MESSAGE_NOT_SENT",
                 received.get("error_message") or "O Badoo não aceitou a mensagem.",
+                409,
+            )
+        return received["chat_message"]
+
+    async def upload_chat_photo(
+        self, data: bytes, filename: str, content_type: str
+    ) -> str:
+        """Sobe a imagem como o chat web: POST multipart no endpoint tipo 5.
+
+        Devolve o ``photo_id`` usado em ``multimedia.photo.id``. A foto só fica
+        visível para alguém quando a mensagem é enviada.
+        """
+        if not self.settings.session:
+            raise ApiError(
+                "BADOO_NOT_CONFIGURED",
+                "Configure a sessão Badoo no servidor para conectar sua conta.",
+                503,
+            )
+        if CHAT_UPLOAD not in self.endpoints:
+            # O startup traz os endpoints; com a sessão já identificada, refaz.
+            self.user_id = None
+            await self.own_id()
+        url = self.endpoints.get(CHAT_UPLOAD)
+        if not url:
+            raise ApiError(
+                "UPLOAD_UNAVAILABLE",
+                "O Badoo não informou o endereço de envio de fotos do chat.",
+                502,
+            )
+        async with self.lock:
+            if self.paused:
+                raise self.paused
+            await asyncio.sleep(
+                max(
+                    0,
+                    self.settings.min_interval
+                    - (time.monotonic() - self.last_finished),
+                )
+            )
+            try:
+                response = await self.http.post(
+                    url,
+                    files={"file": (filename, data, content_type)},
+                    headers={
+                        "Origin": f"https://{self.host}",
+                        "Cookie": f"session={self.session}",
+                        "Accept": "application/json",
+                    },
+                    timeout=httpx.Timeout(60.0),
+                )
+                if response.status_code == 429:
+                    raise ApiError(
+                        "BADOO_RATE_LIMITED",
+                        "O Badoo limitou as chamadas. As consultas foram pausadas.",
+                        503,
+                    )
+                if response.status_code in (401, 403):
+                    raise ApiError(
+                        "UPLOAD_REJECTED", "O Badoo recusou o envio da foto.", 409
+                    )
+                response.raise_for_status()
+                result = response.json()
+            except httpx.TimeoutException:
+                raise ApiError(
+                    "UPSTREAM_TIMEOUT", "O envio da foto demorou demais.", 504
+                ) from None
+            except httpx.HTTPError:
+                raise ApiError(
+                    "UPSTREAM_UNAVAILABLE", "Não foi possível enviar a foto ao Badoo."
+                ) from None
+            except ValueError:
+                raise ApiError(
+                    "UPSTREAM_PROTOCOL_ERROR",
+                    "O Badoo retornou uma resposta inválida ao envio da foto.",
+                ) from None
+            finally:
+                self.last_finished = time.monotonic()
+        photo_id = result.get("photo_id") if isinstance(result, dict) else None
+        if not isinstance(photo_id, (str, int)) or isinstance(photo_id, bool):
+            raise ApiError(
+                "UPLOAD_REJECTED",
+                "O Badoo não devolveu o id da foto enviada.",
+                409,
+            )
+        return str(photo_id)
+
+    async def send_photo(self, person_id: str, photo_id: str) -> dict:
+        """Mensagem multimídia (tipo 19) com uma foto já enviada ao Badoo."""
+        self.require_known(
+            person_id,
+            self.connection_ids,
+            "CONNECTION_NOT_LOADED",
+            "Carregue suas conexões antes de enviar mensagens a esta pessoa.",
+        )
+        own = await self.own_id()
+        received = find_payload(
+            await self.call(
+                "SERVER_SEND_CHAT_MESSAGE",
+                {
+                    "uid": str(int(time.time() * 1000)),
+                    "from_person_id": own,
+                    "to_person_id": person_id,
+                    "mssg": "",
+                    "message_type": 19,
+                    "read": False,
+                    "multimedia": {
+                        "format": 1,
+                        "photo": {"id": photo_id},
+                        # 4 = permanente; é o que o chat web sempre manda.
+                        "visibility": {"visibility_type": 4},
+                    },
+                },
+            ),
+            "chat_message_received",
+        )
+        if received.get("success") is False or not isinstance(
+            received.get("chat_message"), dict
+        ):
+            raise ApiError(
+                "MESSAGE_NOT_SENT",
+                received.get("error_message") or "O Badoo não aceitou a foto.",
                 409,
             )
         return received["chat_message"]

@@ -1,5 +1,14 @@
 # Pendências e questões em aberto
 
+## Foto no chat (2026-11-18, só leitura do bundle)
+
+Fluxo inferido do bundle web e implementado no backend; nenhuma foto foi enviada
+nem recebida ainda. Detalhes em `commands/SERVER_SEND_CHAT_MESSAGE.md#foto-no-chat-tipo-19`.
+
+- [ ] Confirmar que o startup logado traz o endpoint externo tipo 5 e o formato real da resposta do upload (`photo_id`).
+- [ ] Confirmar o envio tipo 19 com `multimedia` e se o servidor aceita `visibility_type: 4` em toda conversa (ou exige a lista do `SERVER_OPEN_CHAT`).
+- [ ] Confirmar o formato de uma foto recebida (`multimedia.photo.large_url`) com uma mensagem real.
+
 ## Sessão 3 (2026-11-13, executada pelo Claude principal com autorização direta do usuário na conversa)
 
 O usuário confirmou diretamente na conversa: "sim vamos [...] eu quero tudo possível pra completar isso". Limites mantidos: sem compras, sem apagar/denunciar/desfazer match, no máximo 3 mensagens, ≥ 3,5 s entre chamadas.

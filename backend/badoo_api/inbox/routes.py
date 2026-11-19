@@ -190,7 +190,19 @@ class DraftMessage(BaseModel):
     image_description: str | None = None
 
 
+class UsedAnswer(BaseModel):
+    id: str
+    title: str
+
+
+class DraftPhoto(BaseModel):
+    id: str
+    description: str
+
+
 class Draft(BaseModel):
+    authorized_answers: list[UsedAnswer] = Field(default_factory=list)
+    photos: list[DraftPhoto] = Field(default_factory=list)
     draft_id: str
     person_id: str
     name: str | None = None
@@ -214,6 +226,7 @@ class Draft(BaseModel):
 
 
 class Replace(BaseModel):
+    version_id: str | None = Field(default=None, max_length=64)
     person_id: str = Field(min_length=1, max_length=512)
     draft_id: str = Field(min_length=1, max_length=64)
     text: str = Field(min_length=1, max_length=1000)
@@ -226,6 +239,8 @@ class Decision(BaseModel):
     draft_id: str = Field(min_length=1, max_length=64)
     action: Literal["approve", "edit", "reject"]
     text: str | None = Field(default=None, min_length=1, max_length=1000)
+    # Fotos anexadas que vão junto; None = todas as do rascunho.
+    photos: list[str] | None = Field(default=None, max_length=10)
 
 
 def draft_store(request: Request):
@@ -261,7 +276,7 @@ async def decide(request: Request, body: Decision):
     if body.action == "edit" and not body.text:
         raise ApiError("INVALID_PARAMETERS", "Editar exige o texto final.", 422)
     draft = await draft_store(request).decide(
-        body.person_id, body.draft_id, body.action, body.text, now_ms()
+        body.person_id, body.draft_id, body.action, body.text, now_ms(), body.photos
     )
     if not draft:
         raise ApiError(
@@ -277,6 +292,33 @@ async def replace(request: Request, body: Replace):
     """Põe outro texto (ex.: uma versão do laboratório) no rascunho pendente,
     que continua esperando aprovação. Nada é enviado."""
     changes = {k: v for k, v in (("why", body.why), ("mode", body.mode)) if v}
+    if body.version_id:
+        from agent.answers import version as answers_version
+        from .agent_store import AgentStore
+        from .lab import LabStore
+
+        store = draft_store(request)
+        versions = await LabStore(store.redis).versions(body.person_id)
+        source = next((v for v in versions if v["version_id"] == body.version_id), None)
+        if source is None or not source.get("text"):
+            raise ApiError("VERSION_NOT_FOUND", "Versão indisponível.", 404)
+        current = await AgentStore(store.redis).authorized_answers()
+        if source.get("answers_version") != answers_version(current) and (
+            current or source.get("authorized_answers")
+        ):
+            raise ApiError(
+                "ANSWERS_CHANGED", "As orientações mudaram; gere outra versão.", 409
+            )
+        body.text = source["text"]
+        changes.update(
+            {
+                "authorized_answers": source.get("authorized_answers") or [],
+                "photos": source.get("photos") or [],
+                "answers_version": source.get("answers_version"),
+                "flag": source.get("flag") or "attention",
+                "reason": source.get("reason"),
+            }
+        )
     draft = await draft_store(request).replace_text(
         body.person_id, body.draft_id, body.text, changes
     )

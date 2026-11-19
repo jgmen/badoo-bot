@@ -234,6 +234,9 @@ READER_SCHEMA = _obj(
         "convite_pendente": {"type": ["string", "null"]},
         "fatos_do_match": _array("o que o match contou de si"),
         "assuntos_encerrados": _array("assuntos já respondidos"),
+        "authorized_topics": _array(
+            "IDs das orientações autorizadas aplicáveis às mensagens atuais; [] se nenhuma"
+        ),
         "objetivo_proximo": {"type": "string"},
         "resumo": {"type": "string"},
     }

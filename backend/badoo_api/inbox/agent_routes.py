@@ -11,12 +11,15 @@ import time
 from typing import Literal
 
 import httpx
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Path as PathParam, Request
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from ..codex_app import CodexAppServer, CodexError, codex_binary
 from ..errors import ApiError
 from ..security import require_operator
+from .answers import AuthorizedAnswers
+from .photos import ID as PHOTO_ID, LibraryError
 from .activity import ONLINE_MS, STAGES as ACTIVITY_STAGES, ActivityStore
 from .agent_store import VISION_STAGES, AgentStore
 from .lab import SCOPES, TARGETS, LabStore
@@ -229,7 +232,9 @@ async def write_settings(request: Request, body: SettingsEdit):
             if stage_choice["model"] is not None:
                 stage_choice["model"] = stage_choice["model"].strip()
                 if not stage_choice["model"]:
-                    raise ApiError("INVALID_PARAMETERS", "Informe um nome de modelo.", 422)
+                    raise ApiError(
+                        "INVALID_PARAMETERS", "Informe um nome de modelo.", 422
+                    )
             if stage_choice["provider"] != CHATGPT["id"]:
                 stage_choice["effort"] = None  # raciocínio só existe no ChatGPT
             if stage_choice != stages.get(stage):
@@ -278,6 +283,86 @@ async def models(request: Request):
             503,
         ) from None
     return sorted(result, key=lambda m: m["name"])
+
+
+@router.get("/answers", response_model=AuthorizedAnswers)
+async def list_answers(request: Request):
+    return {"items": await agent_store(request).authorized_answers()}
+
+
+@router.put("/answers", response_model=AuthorizedAnswers)
+async def save_answers(request: Request, body: AuthorizedAnswers):
+    items = [item.model_dump() for item in body.items]
+    if len({item["id"] for item in items}) != len(items):
+        raise ApiError(
+            "DUPLICATE_ANSWER", "Cada orientação precisa de um ID único.", 422
+        )
+    await agent_store(request).save_authorized_answers(items)
+    return body
+
+
+class PhotoItem(BaseModel):
+    id: str
+    file: str
+    description: str
+    tags: list[str] = Field(default_factory=list)
+    enabled: bool
+    analyzed_by: str | None = None
+    analyzed_at: int | None = None
+    missing: bool = False
+
+
+class PhotoLibraryView(BaseModel):
+    folder: str | None
+    items: list[PhotoItem]
+    pending: list[str] = Field(
+        default_factory=list, description="Arquivos sem análise ou alterados."
+    )
+
+
+class PhotoEdit(BaseModel):
+    description: str | None = Field(default=None, min_length=1, max_length=1000)
+    tags: list[str] | None = Field(default=None, max_length=20)
+    enabled: bool | None = None
+
+
+@router.get("/photos", response_model=PhotoLibraryView, summary="Fotos autorizadas")
+async def list_photos(request: Request):
+    """Catálogo da pasta de fotos (``photos.json``) e arquivos ainda sem análise."""
+    return request.app.state.photos.status()
+
+
+@router.get("/photos/{photo_id}/image", summary="Imagem de uma foto autorizada")
+async def photo_image(
+    request: Request, photo_id: str = PathParam(pattern=PHOTO_ID)
+):
+    try:
+        data, content_type, _ = request.app.state.photos.read(
+            photo_id, require_enabled=False
+        )
+    except LibraryError as error:
+        raise ApiError(error.code, str(error), 404) from None
+    return Response(
+        data, media_type=content_type, headers={"Cache-Control": "private, max-age=60"}
+    )
+
+
+@router.patch("/photos/{photo_id}", response_model=PhotoLibraryView)
+async def edit_photo(
+    request: Request, body: PhotoEdit, photo_id: str = PathParam(pattern=PHOTO_ID)
+):
+    """Ajusta descrição, etiquetas ou se a foto pode ser enviada."""
+    library = request.app.state.photos
+    items = library.items()
+    item = next((i for i in items if i["id"] == photo_id), None)
+    if item is None:
+        raise ApiError("PHOTO_NOT_FOUND", "Foto fora do catálogo.", 404)
+    item.update(body.model_dump(exclude_none=True))
+    try:
+        library.save(items)
+    except (LibraryError, ValueError):
+        raise ApiError("INVALID_PARAMETERS", "Não foi possível salvar a foto.", 422)
+    return library.status()
 
 
 @router.get("/prompts", response_model=list[PromptItem], summary="Prompts do agente")
@@ -610,6 +695,9 @@ async def chatgpt_models(request: Request):
 
 
 class Version(BaseModel):
+    answers_version: str | None = None
+    authorized_answers: list[dict[str, str]] = Field(default_factory=list)
+    photos: list[dict[str, str]] = Field(default_factory=list)
     version_id: str
     kind: Literal["draft", "preview"]
     provider: str | None = None

@@ -168,7 +168,9 @@ def test_regenerate_tab_queues_preview_and_shows_versions(
         assert json.loads(replaced.value.post_data)["text"] == (
             "E aí, Ana! Essa luz foi de fim de tarde?"
         )
-        assert modal.get_by_text("No rascunho pendente").count() == 1
+        # O rascunho pendente é recarregado depois da troca; até lá a versão
+        # antiga ainda aparece como atual.
+        playwright.expect(modal.get_by_text("No rascunho pendente")).to_have_count(1)
         page.screenshot(path=str(tmp_path / "regen-versions.png"), full_page=True)
         for width in (320, 390, 1280):
             page.set_viewport_size({"width": width, "height": 900})

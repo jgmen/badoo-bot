@@ -175,3 +175,64 @@ Conversas em que a última fala é sua ficam de fora. É uma chamada de históri
 ## Desempenho (RTX 4060 8 GB)
 
 O mesmo modelo faz visão e texto, então não há troca de modelo na VRAM. Medido com perfis fictícios: a primeira persona de cada pessoa leva cerca de 1 minuto (análise das fotos dos dois perfis, persona e descrição das imagens). Depois disso, cada rascunho sai em 2 a 5 s. Com `AGENT_THINK_PERSONA=1` a persona ganha raciocínio, mas sobe para uns 5 minutos. As fotos são reduzidas para 768 px antes de ir ao modelo.
+
+### Informações autorizadas
+
+Em **Agente → Informações autorizadas**, cadastre até 50 orientações: situação
+(incluindo exemplos de perguntas), informação verdadeira, condições, tipo e
+necessidade de revisão. Os modelos de formulário começam desativados e exigem
+preenchimento: o aplicativo não inventa cidade, chave Pix ou autenticidade de fotos.
+O cadastro fica no Redis, protegido pela autenticação de operador da API
+(`GET/PUT /api/v1/agent/answers`); não é publicado no Git.
+
+O leitor existente seleciona semanticamente `authorized_topics` entre os IDs
+ativos para as mensagens atuais. O redator recebe somente os itens selecionados e
+formula uma resposta conjunta com o histórico. Não há outro modelo nem resposta
+fixa. Com orientações ativas, “Outra resposta” relê a conversa para evitar seleção
+obsoleta. Seleção inválida ou ausente exige revisão; reconhecimento semântico
+continua dependendo do modelo, portanto valide com exemplos reais no laboratório.
+
+O tipo **valor exato** usa `{{authorized:ID}}`: o valor fica fora dos prompts de
+seleção/redação e é inserido pelo código no texto final. Valores exatos sempre
+exigem revisão. **Pedido de foto** e qualquer orientação com fotos marcadas usam
+as fotos autorizadas (seção abaixo); com a revisão do item desativada, a foto pode
+sair no modo automático. Informações comuns podem seguir o modo automático se a revisão do item estiver
+desativada e as demais regras permitirem. Confirmar a autenticidade das fotos não
+autoriza negar assistência de IA. As condições são interpretadas pelo modelo;
+a revisão é o controle indicado para informações sensíveis ou condições ambíguas.
+
+Rascunhos e versões registram os títulos das orientações selecionadas. Mudanças no
+cadastro invalidam entregas pendentes geradas com a versão anterior. Prévias não
+enviam mensagens e versões antigas com orientações alteradas não podem ser
+aplicadas pelo laboratório. Dados e respostas já compartilhados não são apagados
+do histórico ao remover uma orientação. Reinicie backend e worker após atualizar
+o código; alterações posteriores no cadastro dispensam reinício.
+
+### Fotos autorizadas
+
+O agente só manda fotos de uma pasta sua: `.config/badoo_bot/photos`
+(`PHOTO_LIBRARY_DIR`; fora do Git, permissão 700).
+
+1. Coloque as fotos lá (`.jpg`, `.png` ou `.webp`, até 10 MB).
+2. Rode `make photos`. O modelo de visão da etapa **fotos** (aba Modelo) descreve
+   cada foto nova ou alterada e grava `photos.json` (id, arquivo, hash, descrição,
+   etiquetas, ativada). Descrições e escolhas já salvas ficam; `make photos FORCE=1`
+   refaz todas.
+3. Em **Informações autorizadas → Fotos autorizadas**, confira a descrição (é só
+   ela que o redator vê), corrija se preciso e desative o que não deve sair.
+4. Em cada orientação, marque as fotos que ela libera. Num **pedido de foto** sem
+   nenhuma marcada, vale qualquer foto ativada.
+
+Quando o leitor seleciona uma orientação com fotos, o redator recebe a lista
+(id, descrição, etiquetas e se já foi enviada a essa pessoa) e anexa com
+`{{photo:ID}}`, no máximo 2 por resposta. O código valida o id contra a lista
+liberada, tira o marcador do texto e guarda as fotos no rascunho. Id inventado ou
+fora da lista invalida a resposta. O card do rascunho mostra as fotos; dá para
+desmarcar alguma antes de aprovar. Ao entregar, o agente manda o texto e depois
+cada foto (`POST /api/v1/messages/photo`), e anota as que já foram para cada
+pessoa. Se uma foto falhar, o rascunho fica como enviado com o motivo.
+
+O backend só sobe fotos do catálogo, ativadas e com o arquivo igual ao analisado:
+trocar a imagem sem rodar `make photos` bloqueia o envio dela. O envio imita o
+chat web: upload multipart no endpoint externo tipo 5 do startup e mensagem tipo
+19 com `multimedia.photo.id` (veja `docs/api/commands/SERVER_SEND_CHAT_MESSAGE.md`).

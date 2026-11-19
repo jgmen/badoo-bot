@@ -4,6 +4,7 @@ import { Modal } from '../components/Modal'
 import { del, post, put, request } from './api'
 import { RemoteImage } from './PhotoGallery'
 import { DraftCard } from './DraftCard'
+import { AnswersTab } from './AnswersTab'
 import { LoadingState } from '../components/LoadingState'
 import { readCache, sameData, writeCache } from './cache'
 import { query } from './query'
@@ -13,12 +14,13 @@ import {
   type AgentSettings, type InboxStatus, type SweepStatus, type StageChoice, type StageId, type ChatGptModel, type ChatGptStatus, type Draft, type LocalModel, type PersonDetail, type PersonSummary, type PromptItem, type RegenRequest, type RegenScope, type RegenTarget, type Version,
 } from './agent'
 
-type Tab = 'drafts' | 'review' | 'model' | 'regen' | 'prompts' | 'people'
+type Tab = 'drafts' | 'review' | 'model' | 'regen' | 'prompts' | 'people' | 'answers'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'drafts', label: 'Rascunhos' },
   { id: 'review', label: 'Revisão' },
   { id: 'model', label: 'Modelo' },
   { id: 'regen', label: 'Regerar' },
+  { id: 'answers', label: 'Informações autorizadas' },
   { id: 'prompts', label: 'Prompts' },
   { id: 'people', label: 'Pessoas' },
 ]
@@ -69,6 +71,7 @@ export function AgentPage({ token, pending, onDecided, revision }: {
     {tab === 'review' && <SettingsTab token={token} revision={revision} section="review" />}
     {tab === 'model' && <SettingsTab token={token} revision={revision} section="model" />}
     {tab === 'regen' && <RegenTab token={token} revision={revision} pending={pending} onDecided={onDecided} />}
+    {tab === 'answers' && <AnswersTab token={token} />}
     {tab === 'prompts' && <PromptsTab token={token} revision={revision} />}
     {tab === 'people' && <PeopleTab token={token} revision={revision} />}
   </div>
@@ -654,7 +657,7 @@ function VersionsModal({ token, person, refresh, queued, busy, summary, pendingD
     if (!pendingDraft || !version.text) return
     setError(null)
     try {
-      await post('drafts/replace', token, { person_id: person.person_id, draft_id: pendingDraft.draft_id, text: version.text, why: version.why ?? undefined, mode: version.mode ?? undefined })
+      await post('drafts/replace', token, { person_id: person.person_id, draft_id: pendingDraft.draft_id, version_id: version.version_id, text: version.text, why: version.why ?? undefined, mode: version.mode ?? undefined })
       setUsed(version.version_id); onReplaced(); pokeActivity()
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Não foi possível usar esta versão.') }
   }
@@ -681,6 +684,7 @@ function VersionsModal({ token, person, refresh, queued, busy, summary, pendingD
         </header>
         {v.mode && <div className="agent-reading"><span className={`agent-chip mode-${v.mode}`} title={v.mode_reason ?? undefined}>{MODE_LABEL[v.mode] ?? v.mode}</span></div>}
         {v.error ? <p className="agent-error">Falhou: {v.error}</p> : <p className="agent-version-text">{v.text || <em>(sem texto)</em>}</p>}
+        {!!v.authorized_answers?.length && <p className="agent-why"><strong>Orientações usadas:</strong> {v.authorized_answers.map(a => a.title).join(' · ')}</p>}
         {v.why && <p className="agent-why"><strong>Por quê:</strong> {v.why}</p>}
         {v.flag && v.flag !== 'ok' && <p className="agent-flag"><Icon name="info" size={14} />{v.reason || v.flag}</p>}
         {(v.persona || v.approach || v.voice) && <details><summary>Estratégia usada</summary>

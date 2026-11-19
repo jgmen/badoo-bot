@@ -17,7 +17,15 @@ from agent.config import AgentSettings
 from zoneinfo import ZoneInfo
 
 from agent.chatgpt import transcript
-from agent.graph import Deps, build_graph, conversation, current_turn, parse_draft
+from agent.graph import (
+    Deps,
+    build_graph,
+    conversation,
+    current_turn,
+    owner_rhythm,
+    parse_draft,
+    split_messages,
+)
 from agent.persona import Profiler
 from agent.worker import Worker
 from backend.badoo_api.config import Settings
@@ -122,6 +130,8 @@ class FakeApi:
             )
         }
         self.sent = []
+        self.photos = []
+        self.fail_photos = set()
         self.acks = []
         self.releases = []
         self.jobs = []
@@ -141,6 +151,12 @@ class FakeApi:
 
     async def messages(self, person_id, limit):
         return self.history[person_id]
+
+    async def send_photo(self, person_id, photo_id):
+        self.photos.append((person_id, photo_id))
+        if photo_id in self.fail_photos:
+            raise ApiError(409, "PHOTO_CHANGED", "mudou")
+        return {}
 
     async def send(self, person_id, text):
         self.sent.append((person_id, text))
@@ -1226,6 +1242,80 @@ def test_router_retomada_and_waiting_hours():
     assert waiting_hours(history, now) == 60  # conta da mais antiga sem resposta
     assert waiting_hours(history[:1], now) is None  # a última fala é sua
     assert waiting_hours([{**history[1], "created_at": None}], now) is None
+
+
+def test_draft_lines_become_separate_messages():
+    raw = '[18/11 20:01] kkkk sério?\n\n"Adoro anime também"\n[18/11 20:01] Qual você tava vendo?'
+    text, flag, _ = parse_draft(raw)
+    assert flag == "ok"
+    assert text == "kkkk sério?\nAdoro anime também\nQual você tava vendo?"
+    assert split_messages(text) == [
+        "kkkk sério?",
+        "Adoro anime também",
+        "Qual você tava vendo?",
+    ]
+    # Teto de segurança: o excesso volta para a última mensagem.
+    assert split_messages("a\nb\nc\nd\ne\nf") == ["a", "b", "c", "d e f"]
+    assert split_messages(" \n ") == []
+
+
+def test_owner_rhythm_reflects_how_the_owner_splits():
+    def msg(i, own, text="x"):
+        return {"id": str(i), "own": own, "text": text}
+
+    single = [msg(1, True), msg(2, False), msg(3, True), msg(4, False)]
+    assert "numa mensagem só" in owner_rhythm(single)
+    bursts = [msg(1, True), msg(2, True), msg(3, False), msg(4, True), msg(5, False)]
+    assert "1 de 2 vezes" in owner_rhythm(bursts)
+    assert owner_rhythm([msg(1, True)]) == ""  # pouco histórico: sem dica
+
+
+def test_multi_line_draft_is_sent_as_several_messages(env):
+    async def scenario():
+        worker, api, llm, drafts, redis = await env(
+            reply="Que lugar lindo!\nFoi numa trilha?\n[POR_QUE: comenta a foto]"
+        )
+        api.jobs.append(job())
+        await worker.step()
+        [draft] = await drafts.pending()
+        assert draft["text"] == "Que lugar lindo!\nFoi numa trilha?"
+
+        before = len(worker.sleeps)
+        assert await drafts.decide("ana", "c1", "approve", None, 1)
+        assert await worker.step()
+        assert api.sent == [("ana", "Que lugar lindo!"), ("ana", "Foi numa trilha?")]
+        # Uma pausa de digitação entre as duas, nenhuma antes da primeira.
+        assert len(worker.sleeps) - before == 1 and 0 < worker.sleeps[-1] <= 8
+        assert (await drafts.get("ana"))["status"] == "sent"
+
+    asyncio.run(scenario())
+
+
+def test_draft_incoming_follows_history_not_stale_job(env):
+    """Job antigo (requeue, conversa que seguiu no celular): o card mostra o que
+    o redator de fato respondeu, a cauda sem resposta do histórico atual."""
+
+    async def scenario():
+        worker, api, llm, drafts, redis = await env()
+        api.history["ana"] = history(
+            {
+                "id": "3",
+                "text": "Vc é mulher né",
+                "own": False,
+                "created_at": RECENT + 3,
+            },
+            {"id": "4", "text": "Sou sim", "own": True, "created_at": RECENT + 4},
+            {"id": "5", "text": "Eu não julgo", "own": False, "created_at": RECENT + 5},
+        )
+        api.jobs.append(
+            {**job("c1"), "messages": [{"id": "3", "text": "Vc é mulher né"}]}
+        )
+        await worker.step()
+
+        [draft] = await drafts.pending()
+        assert [m["text"] for m in draft["incoming"]] == ["Eu não julgo"]
+
+    asyncio.run(scenario())
 
 
 def test_opener_for_match_without_messages(env):

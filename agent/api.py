@@ -66,6 +66,14 @@ class LocalApi:
             "POST", "/messages", json={"person_id": person_id, "text": text}
         )
 
+    async def send_photo(self, person_id: str, photo_id: str) -> dict:
+        """Foto da pasta de fotos autorizadas (o backend sobe e envia)."""
+        return await self.with_reload(
+            "POST",
+            "/messages/photo",
+            json={"person_id": person_id, "photo_id": photo_id},
+        )
+
     async def inbox_status(self) -> dict:
         return await self.request("GET", "/inbox")
 
